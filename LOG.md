@@ -47,3 +47,36 @@ Append-only log. Never delete entries. Every failure records the exact command, 
 - **Symptom:** In the first form, PowerShell expanded `$ROS_DISTRO` before passing it to bash (`ROS_DISTRO=`). In the second form, PowerShell prepended a UTF-8 BOM: `bash: line 1: \ufeffset: command not found`.
 - **Diagnosis:** PowerShell double-quoted string expansion and default UTF-8 BOM on piped strings.
 - **Fix:** Normalize line endings to LF and base64-encode multi-line bash scripts (`echo $b64 | base64 -d | bash`).
+
+## 2026-12-22 — Resolution of `sudo` blocked install (`ros-dev-tools`, `python3-pip`)
+
+- **Update:** User ran `sudo apt update && sudo apt install -y ros-dev-tools python3-pip` in `Ubuntu-22.04`. Verified installed: `ros-dev-tools 1.0.3`, `python3-rosdep 0.27.0-1` (`rosdep 0.27.0`), `python3-vcstool 0.3.0-1`, `python3-pip 22.0.2+dfsg-1ubuntu0.7` (`pip 22.0.2`).
+
+## 2026-12-22 — `evo_ape` / `evo_traj` crashed with `ValueError: numpy.dtype size changed` after `pip install evo`
+
+- **Command:** `pip install evo` followed by `evo_ape --version` and `evo_traj --version`
+- **Symptom:**
+  ```text
+  /usr/lib/python3/dist-packages/scipy/__init__.py:146: UserWarning: A NumPy version >=1.17.3 and <1.25.0 is required for this version of SciPy (detected version 2.2.6
+  ...
+  ValueError: numpy.dtype size changed, may indicate binary incompatibility. Expected 96 from C header, got 88 from PyObject
+  ```
+- **Diagnosis:** `pip install evo` upgraded `numpy` in user site-packages to `2.2.6`, which shadowed system `numpy 1.21.5` and is binary-incompatible with Ubuntu 22.04's system `scipy 1.8.0` (`requires >=1.17.3,<1.25.0`). Inspecting `importlib.metadata` showed every user-installed dependency (`evo 1.38.0`, `matplotlib 3.10.9`, `contourpy 1.3.2`, `pandas 2.3.3`, `numexpr 2.14.1`, `seaborn 0.13.2`, `rosbags 0.11.11`) accepts `numpy>=1.23,<1.25` (with `seaborn` excluding `1.24.0`).
+- **Fix:** Ran `pip install "numpy>=1.23,<1.25"` (installed `numpy==1.24.4`). Re-verified `evo_ape`, `evo_rpe`, `evo_traj`, `evo_res`, `evo_ape tum --help`, and `import rclpy, cv_bridge` all run without crash.
+
+## 2026-12-22 — `evo_ape --version` / `evo_rpe --version` / `evo_traj --version` do not accept `--version`
+
+- **Command:** `evo_ape --version` (and `evo_rpe`, `evo_traj`, `evo_res`)
+- **Symptom:** `evo_ape: error: the following arguments are required: subcommand` (argparse rejects bare `--version`).
+- **Diagnosis:** In `evo 1.38.0`, the CLI entry points require a subcommand (or files for `evo_res`) and do not provide a top-level `--version` flag.
+- **Fix / Workaround:** Check version via `python3 -c "import evo; print(evo.__version__)"` (`v1.38.0`) and `python3 -m pip show evo` (`Version: 1.38.0`).
+
+## 2026-12-22 — Matplotlib `Axes3D` warning when importing `matplotlib` with `evo`
+
+- **Command:** `python3 -c "import numpy, scipy, matplotlib, pandas, seaborn, rosbags, evo; ..."`
+- **Symptom:**
+  ```text
+  /home/zbook/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  ```
+- **Diagnosis:** User-installed `matplotlib 3.10.9` in `~/.local/lib/python3.10/site-packages` coexists with system `python3-matplotlib 3.5.1-2build1` in `/usr/lib/python3/dist-packages`.
+- **Status:** Recorded only; not modified during Step 1 since 2D/3D plotting has not been tested yet. Will address if it affects `evo_traj`/`evo_ape` plotting in Part 3 (e.g., pinning matplotlib or using a dedicated venv for `evo`).

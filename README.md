@@ -38,13 +38,14 @@ Engineering workspace for replicating **VINS-Fusion** (Paper 9) in ROS 2 Humble 
 4. Install `evo`:
    ```bash
    pip install evo
+pip install "numpy>=1.23,<1.25"   # required for Ubuntu 22.04 scipy 1.8.0 & ROS 2 Humble ABI
    ```
 5. Verify installation:
    ```bash
    echo $ROS_DISTRO                                     # expects: humble
    dpkg -l ros-humble-desktop ros-humble-ros2cli        # ros2cli 0.18.20 has no --version flag
    python3 -c "import colcon_core; print(colcon_core.__version__)"
-   evo_ape --version
+   python3 -c "import evo; print(evo.__version__)"
    ```
 6. Run the demo talker and listener in two terminals:
    ```bash
@@ -56,4 +57,4 @@ Engineering workspace for replicating **VINS-Fusion** (Paper 9) in ROS 2 Humble 
    rviz2
    ```
 
-> **Current status (Step 1):** `ros-humble-desktop`, `colcon`, `~/.bashrc`, talker/listener, and `rviz2` startup under WSLg are verified. `ros-dev-tools`, `python3-pip`, and `evo` are **pending** because `sudo` requires the user's password in this session.
+> **Current status (Step 1):** Complete (`ros-humble-desktop`, `ros-dev-tools`, `colcon`, `rosdep`, `pip`, `evo` with pinned `numpy==1.24.4`, `~/.bashrc`, talker/listener, and headless `rviz2` check passed).
