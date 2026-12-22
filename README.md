@@ -87,3 +87,16 @@ pip install "numpy>=1.23,<1.25"   # required for Ubuntu 22.04 scipy 1.8.0 & ROS 
    ```bash
    ros2 bag info ~/odometry_project/data/euroc_mh01/MH_01_easy_ros2
    ```
+
+## Reproduction — Step 3 (Build `vins_fusion_ros2`)
+
+```bash
+source /opt/ros/humble/setup.bash
+cd ~/odometry_project/ws
+colcon build --symlink-install --parallel-workers 2 \
+  --cmake-args -DCMAKE_BUILD_TYPE=Release
+source install/setup.bash
+ros2 pkg list | grep -i vins
+```
+
+Unchanged baseline EuRoC config and calibration files (`euroc_stereo_imu_config.yaml`, `euroc_mono_imu_config.yaml`, `cam0_mei.yaml`, `cam1_mei.yaml`) are stored in `config/`. No source patches were required.

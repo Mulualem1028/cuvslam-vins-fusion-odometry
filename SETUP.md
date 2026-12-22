@@ -157,3 +157,64 @@ Topic information: Topic: /cam0/image_raw | Type: sensor_msgs/msg/Image | Count:
                    Topic: /imu0 | Type: sensor_msgs/msg/Imu | Count: 36820 | Serialization Format: cdr
                    Topic: /leica/position | Type: geometry_msgs/msg/PointStamped | Count: 3099 | Serialization Format: cdr
 ```
+
+## Step 3 — Build `vins_fusion_ros2` (2026-12-22)
+
+### Additional Dependencies Verified Before Build
+
+| Package | Installed Version |
+|---|---|
+| `libceres-dev` | `2.0.0+dfsg1-5` |
+| `libgoogle-glog-dev` | `0.5.0+really0.4.0-2` |
+| `libeigen3-dev` | `3.4.0-2ubuntu2` |
+| `libopencv-dev` | `4.5.4+dfsg-9ubuntu4` |
+
+### Build Command & Timing
+
+```bash
+source /opt/ros/humble/setup.bash
+cd ~/odometry_project/ws
+colcon build --symlink-install --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release
+```
+
+- Start: `2026-12-22T23:24:58+03:00`
+- End: `2026-12-22T23:33:08+03:00`
+- Total wall time: `490 s` (package build time reported by colcon: `7min 45s`, summary: `7min 48s`)
+- Exit code: `0`
+- Source modifications / patches: **none** (`ws/src/vins_fusion_ros2` working tree is clean)
+
+### Colcon Output Summary
+
+```text
+Starting >>> vins_fusion_ros2
+--- stderr: vins_fusion_ros2
+(42 compiler warnings, 0 errors: 28 -Wdeprecated-copy, 7 -Wvla, 6 -Wuninitialized, 1 -Wsign-compare)
+---
+Finished <<< vins_fusion_ros2 [7min 45s]
+
+Summary: 1 package finished [7min 48s]
+  1 package had stderr output: vins_fusion_ros2
+```
+
+### Post-Build Verification
+
+```text
+$ source /opt/ros/humble/setup.bash && source ~/odometry_project/ws/install/setup.bash
+$ ros2 pkg list | grep -i vins
+vins_fusion_ros2
+$ ros2 pkg executables vins_fusion_ros2
+vins_fusion_ros2 vins_fusion_ros2_node
+```
+
+### Unchanged EuRoC Config Files Copied to `~/odometry_project/config/`
+
+Verified identical via `sha256sum` against `ws/src/vins_fusion_ros2/config/euroc/`:
+
+| File | SHA-256 |
+|---|---|
+| `euroc_stereo_imu_config.yaml` | `e05307036295c6174a3e69ed771237faf5d3555152fdaff9aa1d3ffd0136dc64` |
+| `euroc_mono_imu_config.yaml` | `2aea6be6b5377de1432e14a01f1eb6ccee4fb80c664701cd3b331adf9b2825a8` |
+| `cam0_mei.yaml` | `cf80ecac499664460eb52159de38786058c7cfb5eee81ab6489dea37a5d64059` |
+| `cam1_mei.yaml` | `2a435db6a6fbd286c0fe0706792af4b08efd4ffdc6b7a22b8b261256d6e49963` |
+
+No parameters have been modified yet.

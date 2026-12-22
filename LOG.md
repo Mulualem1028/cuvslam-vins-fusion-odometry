@@ -93,3 +93,9 @@ Append-only log. Never delete entries. Every failure records the exact command, 
 - **Command:** `dpkg -l libgoogle-glog-dev libeigen3-dev libceres-dev libopencv-dev`
 - **Symptom:** `libgoogle-glog-dev` and `libceres-dev` are not installed (candidates: `0.5.0+really0.4.0-2` and `2.0.0+dfsg1-5`). Also note README mentions `Ceres Solver-2.1.0`, whereas Ubuntu 22.04 apt provides `2.0.0+dfsg1-5` — will verify compatibility during Step 3 build.
 - **Status:** Did not run `sudo` per instructions. Recorded command for user to run before Step 3: `sudo apt-get install -y libgoogle-glog-dev libceres-dev`.
+
+## 2026-12-22 — Resolution: `libgoogle-glog-dev` and `libceres-dev` installed; `vins_fusion_ros2` built cleanly
+
+- **Update:** User ran `sudo apt-get install -y libgoogle-glog-dev libceres-dev`. Verified installed: `libceres-dev 2.0.0+dfsg1-5` and `libgoogle-glog-dev 0.5.0+really0.4.0-2`.
+- **Build result:** `colcon build --symlink-install --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release` succeeded on the first attempt (`exit 0`, `7min 45s`, no OOM kill, no source edits, no patches needed). Ubuntu 22.04's `libceres-dev 2.0.0+dfsg1-5` is compatible with commit `0cdd0224` despite the README mentioning Ceres `2.1.0`.
+- **Warnings observed (non-fatal):** 42 compiler warnings in `stderr.log` due to `-Wextra -Wpedantic` (`28 [-Wdeprecated-copy]`, `7 [-Wvla]`, `6 [-Wuninitialized]`, `1 [-Wsign-compare]`). No action taken; source left untouched.
