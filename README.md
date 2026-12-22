@@ -58,3 +58,32 @@ pip install "numpy>=1.23,<1.25"   # required for Ubuntu 22.04 scipy 1.8.0 & ROS 
    ```
 
 > **Current status (Step 1):** Complete (`ros-humble-desktop`, `ros-dev-tools`, `colcon`, `rosdep`, `pip`, `evo` with pinned `numpy==1.24.4`, `~/.bashrc`, talker/listener, and headless `rviz2` check passed).
+
+## Reproduction — Step 2 (Source Code & EuRoC `MH_01_easy` Data)
+
+1. Clone `vins_fusion_ros2` at the recorded commit:
+   ```bash
+   mkdir -p ~/odometry_project/ws/src
+   cd ~/odometry_project/ws/src
+   git clone https://github.com/yangfuyuan/vins_fusion_ros2.git
+   cd vins_fusion_ros2
+   git checkout 0cdd0224b210ec40fdd951eca8a1973c18a7dc26
+   ```
+2. Install missing C++ dependencies (required before building in Step 3):
+   ```bash
+   sudo apt-get install -y libgoogle-glog-dev libceres-dev
+   ```
+3. Download `MH_01_easy.zip` (official ETH Zurich Research Collection, DOI `10.3929/ethz-b-000690084`) and extract ground-truth CSVs:
+   ```bash
+   python3 ~/odometry_project/scripts/download_euroc_mh01.py
+   ```
+4. Convert `MH_01_easy.zip` to a ROS 2 Humble sqlite3 bag:
+   ```bash
+   python3 ~/odometry_project/scripts/euroc_zip_to_ros2bag.py \
+     --src ~/odometry_project/data/euroc_mh01/MH_01_easy.zip \
+     --dst ~/odometry_project/data/euroc_mh01/MH_01_easy_ros2
+   ```
+5. Verify the bag:
+   ```bash
+   ros2 bag info ~/odometry_project/data/euroc_mh01/MH_01_easy_ros2
+   ```

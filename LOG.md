@@ -80,3 +80,16 @@ Append-only log. Never delete entries. Every failure records the exact command, 
   ```
 - **Diagnosis:** User-installed `matplotlib 3.10.9` in `~/.local/lib/python3.10/site-packages` coexists with system `python3-matplotlib 3.5.1-2build1` in `/usr/lib/python3/dist-packages`.
 - **Status:** Recorded only; not modified during Step 1 since 2D/3D plotting has not been tested yet. Will address if it affects `evo_traj`/`evo_ape` plotting in Part 3 (e.g., pinning matplotlib or using a dedicated venv for `evo`).
+
+## 2026-12-22 — Legacy ETH Zurich EuRoC URL (`robotics.ethz.ch`) timed out
+
+- **Command:** `curl -vIL --max-time 15 "http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_01_easy/MH_01_easy.bag"`
+- **Symptom:** `Trying 129.132.38.186:80... Connection timed out after 15000 milliseconds` / `curl: (28) Connection timed out` (both `.bag` and `.zip` URLs returned empty response / timeout).
+- **Diagnosis:** ETH Zurich retired the legacy `robotics.ethz.ch/~asl-datasets/` host and migrated the EuRoC MAV dataset to the ETH Zurich Research Collection (`https://projects.asl.ethz.ch/datasets/euroc-mav/` links to DOI `10.3929/ethz-b-000690084`, `https://www.research-collection.ethz.ch/handle/20.500.11850/690084`), where sequences are bundled in `machine_hall.zip` (11.81 GiB).
+- **Fix / Workaround:** Queried the official ETH Research Collection DSpace API (`bcaf173e-5dac-484b-bc37-faf97a594f1f`), confirmed HTTP Range (`206 Partial Content`) support, and wrote `scripts/download_euroc_mh01.py` to fetch only `machine_hall/MH_01_easy/MH_01_easy.zip` (1.50 GiB compressed; includes images, IMU, Leica CSV, and full 6-DoF `state_groundtruth_estimate0/data.csv`). Verified CRC32 (`0xa1c54dd7`) and size (`1,571,292,346` bytes). Converted directly to ROS 2 Humble `.db3` bag via `scripts/euroc_zip_to_ros2bag.py` (`rosbags 0.11.11`, `Writer(version=8)`), avoiding an extra 1.94 GiB download of `MH_01_easy.bag`.
+
+## 2026-12-22 — Missing apt dependencies for `vins_fusion_ros2` build (noted for Step 3)
+
+- **Command:** `dpkg -l libgoogle-glog-dev libeigen3-dev libceres-dev libopencv-dev`
+- **Symptom:** `libgoogle-glog-dev` and `libceres-dev` are not installed (candidates: `0.5.0+really0.4.0-2` and `2.0.0+dfsg1-5`). Also note README mentions `Ceres Solver-2.1.0`, whereas Ubuntu 22.04 apt provides `2.0.0+dfsg1-5` — will verify compatibility during Step 3 build.
+- **Status:** Did not run `sudo` per instructions. Recorded command for user to run before Step 3: `sudo apt-get install -y libgoogle-glog-dev libceres-dev`.

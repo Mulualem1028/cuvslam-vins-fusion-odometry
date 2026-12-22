@@ -1,0 +1,21 @@
+# Large datasets and ROS 2 bags
+data/
+*.bag
+*.zip
+*.db3
+*.mcap
+*.part
+
+# Cloned external workspace repos and colcon artifacts
+ws/src/vins_fusion_ros2/
+ws/build/
+ws/install/
+ws/log/
+build/
+install/
+log/
+
+# Python / editor noise
+__pycache__/
+*.pyc
+.DS_Store

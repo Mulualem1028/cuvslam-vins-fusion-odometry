@@ -91,3 +91,69 @@ pip install "numpy>=1.23,<1.25"
 ## Datasets & Parameter Changes
 
 - None yet (Step 1 only).
+
+## Step 2 — Code & Dataset (2026-12-22)
+
+### Git Repositories Used
+
+| Repository | URL | Branch | Commit Hash | Commit Date | Subject |
+|---|---|---|---|---|---|
+| `vins_fusion_ros2` | `https://github.com/yangfuyuan/vins_fusion_ros2.git` | `main` | `0cdd0224b210ec40fdd951eca8a1973c18a7dc26` | `2026-03-27` | `docs(readme): update rosbags-convert command usage` |
+
+Cloned into: `~/odometry_project/ws/src/vins_fusion_ros2` (gitignored; not built yet).
+
+### `vins_fusion_ros2` Target & Dependencies
+
+- **Target ROS 2 distro:** ROS 2 Humble (README: "Ubuntu 22.04", "ROS2 humble", "Ported to ROS 2 (Humble and later)")
+- **ROS 2 dependencies (`package.xml` / `CMakeLists.txt`):** `ament_cmake`, `rclcpp`, `rcpputils`, `std_msgs`, `geometry_msgs`, `visualization_msgs`, `nav_msgs`, `tf2`, `tf2_ros`, `cv_bridge`, `image_transport`, `message_filters`
+  - Verified installed: `ros-humble-rcpputils 2.4.7-1jammy.20260907.193454`, `ros-humble-cv-bridge 3.2.1-1jammy.20260907.220118`, `ros-humble-image-transport 3.1.13-1jammy.20260907.224758`, `ros-humble-message-filters 4.3.20-1jammy.20260907.223809`, `ros-humble-tf2 0.25.24-1jammy.20260915.203746`, `ros-humble-tf2-ros 0.25.24-1jammy.20260915.204410`
+- **C++ library dependencies (`vins/CMakeLists.txt` / `README.md`):**
+  - OpenCV (`libopencv-dev`): installed `4.5.4+dfsg-9ubuntu4` (README notes CUDA option; CMake uses `find_package(OpenCV REQUIRED)`)
+  - Eigen3 (`libeigen3-dev`): installed `3.4.0-2ubuntu2` (README mentions `Eigen-3.3.9`)
+  - OpenMP: `find_package(OpenMP REQUIRED)` (provided by `g++ 11.4.0`)
+  - Ceres Solver (`libceres-dev`): **NOT INSTALLED** (apt candidate `2.0.0+dfsg1-5`; README mentions `Ceres Solver-2.1.0`)
+  - glog (`libgoogle-glog-dev`): **NOT INSTALLED** (apt candidate `0.5.0+really0.4.0-2`)
+  - Command for user to run before Step 3 build:
+    ```bash
+    sudo apt-get install -y libgoogle-glog-dev libceres-dev
+    ```
+- **Expected input topics (read from config YAML in `src/vins_estimator.cpp`):**
+  - `imu_topic`: `/imu0` (`sensor_msgs/msg/Imu`)
+  - `image0_topic`: `/cam0/image_raw` (`sensor_msgs/msg/Image`)
+  - `image1_topic`: `/cam1/image_raw` (`sensor_msgs/msg/Image`, stereo only when `num_of_cam: 2`)
+  - Also subscribes to `/feature_tracker/feature` (`sensor_msgs/msg/PointCloud`)
+- **EuRoC configs present in `config/euroc/`:**
+  - `euroc_mono_imu_config.yaml` (default in `launch/vins_fusion_ros2.launch.py`, `imu: 1`, `num_of_cam: 1`)
+  - `euroc_stereo_imu_config.yaml` (`imu: 1`, `num_of_cam: 2`, `use_gpu: 0`, `use_gpu_acc_flow: 0`, `use_gpu_ceres: 0`)
+  - `euroc_stereo_config.yaml` (`imu: 0`, `num_of_cam: 2`, hardcoded `output_path: "/home/tony-ws1/output/"`)
+  - Camera calibration files: `cam0_mei.yaml`, `cam1_mei.yaml`, `cam0_pinhole.yaml`, `cam1_pinhole.yaml`
+  - Also present in `config/euroc/`: `uzh_davis_config.yaml`
+
+### Dataset: EuRoC MAV `MH_01_easy`
+
+- **Official source:** ETH Zurich Research Collection, *The EuRoC Micro Aerial Vehicle Datasets*, DOI `10.3929/ethz-b-000690084` (`https://www.research-collection.ethz.ch/handle/20.500.11850/690084`)
+- **Archive bitstream:** `machine_hall.zip` (`12,683,729,426` bytes) at `https://www.research-collection.ethz.ch/server/api/core/bitstreams/7b2419c1-62b5-4714-b7f8-485e5fe3e5fe/content`
+- **Legacy URL status:** `http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_01_easy/MH_01_easy.bag` timed out (see `LOG.md`)
+- **Download method:** `scripts/download_euroc_mh01.py` fetched only member `machine_hall/MH_01_easy/MH_01_easy.zip` via HTTP Range requests (compressed `1,571,131,855` bytes, inflated `1,571,292,346` bytes, CRC32 `0xa1c54dd7` verified OK)
+- **Conversion method:** `scripts/euroc_zip_to_ros2bag.py` using `rosbags 0.11.11` (`Writer(version=8, StoragePlugin.SQLITE3)`, `Stores.ROS2_HUMBLE`) — `117.8s`
+- **Local files (gitignored under `~/odometry_project/data/euroc_mh01/`):**
+  - `MH_01_easy.zip` (`1.5G`)
+  - `MH_01_easy_ros2/` (`2.5G`, sqlite3 `.db3`)
+  - `mav0/state_groundtruth_estimate0/data.csv` (`6.0M`, `36,383` lines = header + `36,382` 6-DoF poses) + `sensor.yaml` (`489` bytes)
+  - `mav0/leica0/data.csv` (`240K`, `3,100` lines = header + `3,099` 3D Leica points) + `sensor.yaml` (`388` bytes)
+
+### `ros2 bag info ~/odometry_project/data/euroc_mh01/MH_01_easy_ros2`
+
+```text
+Files:             MH_01_easy_ros2.db3
+Bag size:          2.5 GiB
+Storage id:        sqlite3
+Duration:          187.756000000s
+Start:             Jun 24 2014 22:02:58.922881280 (1403636578.922881280)
+End:               Jun 24 2014 22:06:06.678881280 (1403636766.678881280)
+Messages:          47283
+Topic information: Topic: /cam0/image_raw | Type: sensor_msgs/msg/Image | Count: 3682 | Serialization Format: cdr
+                   Topic: /cam1/image_raw | Type: sensor_msgs/msg/Image | Count: 3682 | Serialization Format: cdr
+                   Topic: /imu0 | Type: sensor_msgs/msg/Imu | Count: 36820 | Serialization Format: cdr
+                   Topic: /leica/position | Type: geometry_msgs/msg/PointStamped | Count: 3099 | Serialization Format: cdr
+```
