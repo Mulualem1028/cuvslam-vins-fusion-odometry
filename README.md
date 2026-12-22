@@ -1,0 +1,59 @@
+# Odometry from Papers to Real Data (Combination 17)
+
+Engineering workspace for replicating **VINS-Fusion** (Paper 9) in ROS 2 Humble on CPU-only WSL2 (Ubuntu 22.04), using:
+- VINS-Fusion ROS 2 port: `https://github.com/yangfuyuan/vins_fusion_ros2`
+- Evaluation tool: `https://github.com/MichaelGrupp/evo`
+
+(Paper 7, cuVSLAM, requires an NVIDIA GPU and is not run on this machine.)
+
+## Repository Layout
+
+- `README.md` — reproduction instructions (kept up to date per step)
+- `SETUP.md` — exact versions, sources, commit hashes, and parameter changes
+- `LOG.md` — append-only log of failures, diagnoses, and fixes/attempts
+- `config/` — configuration files and modified parameters
+- `scripts/` — runnable scripts to reproduce experiments and plots
+- `results/` — raw trajectory outputs, `evo` outputs, and plots
+- `docs/` — reference notes, paper sequence tables, etc.
+
+## Environment
+
+- Windows host with WSL2 distro **`Ubuntu-22.04`** (note: default WSL distro on this host is Ubuntu 26.04, so always target `Ubuntu-22.04`)
+- CPU-only (Intel i5-8365U, 4 cores / 8 logical threads, 7.7 GiB RAM, no NVIDIA GPU)
+- Build with `colcon build --parallel-workers 2` to avoid exhausting RAM
+
+## Reproduction — Step 1 (ROS 2 Humble Environment)
+
+1. Ensure the ROS 2 Humble apt repository (`http://packages.ros.org/ros2/ubuntu jammy main`) and keyring (`/usr/share/keyrings/ros-archive-keyring.gpg`) are configured following the official ROS 2 Humble Debian-package guide.
+2. Install ROS 2 Humble desktop, dev tools, and pip:
+   ```bash
+   sudo apt update
+   sudo apt install -y ros-humble-desktop ros-dev-tools python3-pip
+   ```
+3. Add ROS 2 setup to `~/.bashrc`:
+   ```bash
+   echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+   source /opt/ros/humble/setup.bash
+   ```
+4. Install `evo`:
+   ```bash
+   pip install evo
+   ```
+5. Verify installation:
+   ```bash
+   echo $ROS_DISTRO                                     # expects: humble
+   dpkg -l ros-humble-desktop ros-humble-ros2cli        # ros2cli 0.18.20 has no --version flag
+   python3 -c "import colcon_core; print(colcon_core.__version__)"
+   evo_ape --version
+   ```
+6. Run the demo talker and listener in two terminals:
+   ```bash
+   ros2 run demo_nodes_cpp talker
+   ros2 run demo_nodes_cpp listener
+   ```
+7. Launch `rviz2` to verify WSLg rendering:
+   ```bash
+   rviz2
+   ```
+
+> **Current status (Step 1):** `ros-humble-desktop`, `colcon`, `~/.bashrc`, talker/listener, and `rviz2` startup under WSLg are verified. `ros-dev-tools`, `python3-pip`, and `evo` are **pending** because `sudo` requires the user's password in this session.
