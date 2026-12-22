@@ -1,0 +1,20 @@
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+I1222 23:39:47.976881 11405 parameters.h:102] USE_IMU: 1
+I1222 23:39:47.977052 11405 parameters.h:119] result path /home/zbook/odometry_project/results/mh01_stereo_imu/vio.csv
+I1222 23:39:47.977244 11405 parameters.h:170] STEREO: 1
+I1222 23:39:47.977269 11405 estimator.cpp:83]  exitrinsic cam[0]: 
+ 0.0148655  -0.999881  0.0041403
+  0.999557  0.0149672  0.0257155
+-0.0257744 0.00375619   0.999661
+-0.0216401  -0.064677 0.00981073
+I1222 23:39:47.977325 11405 estimator.cpp:83]  exitrinsic cam[1]: 
+ 0.0125553  -0.999755  0.0182238
+  0.999599  0.0130119  0.0251588
+-0.0253898  0.0179006   0.999517
+-0.0198436  0.0453689 0.00786212
+I1222 23:39:53.847136 11427 estimator.cpp:320] Average acceleration:   7.74521 -0.452196  -2.67231
+I1222 23:39:53.847391 11427 estimator.cpp:326] init R0: 
+  0.330294    0.15748   0.930648
+         0  -0.985983   0.166843
+  0.943878 -0.0551073  -0.325664
+I1222 23:39:55.050581 11427 estimator.cpp:531] Initialization complete. Switching to NON_LINEAR mode.

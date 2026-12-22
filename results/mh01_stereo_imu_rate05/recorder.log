@@ -1,0 +1,17 @@
+[INFO] [1797971988.097750965] [odom_recorder]: Recording /odometry -> /home/zbook/odometry_project/results/mh01_stereo_imu_rate05/vio_tum.txt and /home/zbook/odometry_project/results/mh01_stereo_imu_rate05/odom_recorded.csv
+[INFO] [1797972017.935373556] [odom_recorder]: Recorded 200 poses (last t=1403636591.864, max_gap=0.150s)
+[INFO] [1797972041.606778761] [odom_recorder]: Recorded 400 poses (last t=1403636603.164, max_gap=0.150s)
+[INFO] [1797972062.783284308] [odom_recorder]: Recorded 600 poses (last t=1403636613.164, max_gap=0.150s)
+[INFO] [1797972084.066557139] [odom_recorder]: Recorded 800 poses (last t=1403636623.264, max_gap=0.150s)
+[INFO] [1797972106.315253719] [odom_recorder]: Recorded 1000 poses (last t=1403636634.364, max_gap=0.150s)
+[INFO] [1797972129.026831941] [odom_recorder]: Recorded 1200 poses (last t=1403636645.114, max_gap=0.150s)
+[INFO] [1797972156.653659102] [odom_recorder]: Recorded 1400 poses (last t=1403636658.314, max_gap=0.250s)
+[INFO] [1797972181.638976905] [odom_recorder]: Recorded 1600 poses (last t=1403636670.264, max_gap=0.250s)
+[INFO] [1797972208.763141130] [odom_recorder]: Recorded 1800 poses (last t=1403636683.264, max_gap=0.250s)
+[INFO] [1797972232.539481746] [odom_recorder]: Recorded 2000 poses (last t=1403636695.164, max_gap=0.250s)
+[INFO] [1797972257.726799524] [odom_recorder]: Recorded 2200 poses (last t=1403636707.164, max_gap=0.250s)
+[INFO] [1797972281.773414442] [odom_recorder]: Recorded 2400 poses (last t=1403636718.614, max_gap=0.250s)
+[INFO] [1797972306.024391732] [odom_recorder]: Recorded 2600 poses (last t=1403636730.164, max_gap=0.250s)
+[INFO] [1797972329.240615928] [odom_recorder]: Recorded 2800 poses (last t=1403636741.714, max_gap=0.250s)
+[INFO] [1797972353.384135116] [odom_recorder]: Recorded 3000 poses (last t=1403636753.164, max_gap=0.250s)
+RECORDER_SUMMARY count=3173 first_t=1403636580.3635557 last_t=1403636763.8135555 span_s=183.450000 dup_or_nonmono=0 max_gap_s=0.250000

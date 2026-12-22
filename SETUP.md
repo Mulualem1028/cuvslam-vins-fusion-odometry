@@ -218,3 +218,48 @@ Verified identical via `sha256sum` against `ws/src/vins_fusion_ros2/config/euroc
 | `cam1_mei.yaml` | `2a435db6a6fbd286c0fe0706792af4b08efd4ffdc6b7a22b8b261256d6e49963` |
 
 No parameters have been modified yet.
+
+## Step 4 — Headless Run on EuRoC `MH_01_easy` (2026-12-22)
+
+### Launch & Output Findings (from `vins_fusion_ros2` source)
+
+- Node executable: `vins_fusion_ros2 vins_fusion_ros2_node` (node name `vins_estimator`, uses `rclcpp::executors::MultiThreadedExecutor`).
+- Launch parameters: `use_sim_time:=true`, `config_file:=/home/zbook/odometry_project/config/euroc_stereo_imu_config_mh01.yaml`.
+- Calibration lookup (`vins/include/vins/estimator/parameters.h`): `cam0_calib` and `cam1_calib` are resolved **relative to the directory containing `config_file`**, so `euroc_stereo_imu_config_mh01.yaml` automatically loads `~/odometry_project/config/cam0_mei.yaml` and `~/odometry_project/config/cam1_mei.yaml`.
+- **Important — `vio.csv` is NOT written:** `parameters.h:117-121` opens `output_path + "/vio.csv"` and immediately closes it (`fout.close()`). No code anywhere in `vins_fusion_ros2` writes poses to `vio.csv` (verified: `results/mh01_stereo_imu/vio.csv` is `0` bytes).
+- **Published odometry topic recorded instead:** `/odometry` (`nav_msgs/msg/Odometry`, `frame_id: "world"`, `child_frame_id: "body"`, published with queue depth `1` on a `20 ms` wall timer in `src/vins_estimator.cpp`). Recorded via `scripts/record_odom.py` (QoS `RELIABLE`, `KEEP_LAST`, depth `2000`) to:
+  - `vio_tum.txt` (TUM format, columns: `# timestamp tx ty tz qx qy qz qw`)
+  - `odom_recorded.csv` (columns: `timestamp_ns,tx,ty,tz,qw,qx,qy,qz,vx,vy,vz`)
+
+### Changed Config Parameters
+
+Created copy `config/euroc_stereo_imu_config_mh01.yaml` (original `config/euroc_stereo_imu_config.yaml` left untouched):
+
+| Parameter | Old Value | New Value | Reason |
+|---|---|---|---|
+| `output_path` | `"~/output/"` | `"/home/zbook/odometry_project/results/mh01_stereo_imu"` | Direct node output path to project results folder (note: `vio.csv` remains 0 bytes) |
+
+All other parameters (including `use_gpu: 0`, `use_gpu_acc_flow: 0`, `use_gpu_ceres: 0`, `multiple_thread: 1`, `freq: 10`, `max_cnt: 150`, etc.) were left unchanged.
+
+### Playback Rate Comparison (Measured)
+
+Script: `scripts/run_mh01.sh <rate> <out_dir>`
+
+| Metric | Rate `1.0` (`results/mh01_stereo_imu/`) | Rate `0.5` (`results/mh01_stereo_imu_rate05/`) |
+|---|---|---|
+| Start → End | `23:35:55` → `23:39:22` (`3m 27s`) | `23:39:46` → `23:46:29` (`6m 43s`) |
+| Poses recorded | `2,095` | `3,173` |
+| First timestamp (s) | `1403636580.413555384` | `1403636580.363555670` |
+| Last timestamp (s) | `1403636763.813555479` | `1403636763.813555479` |
+| Time span (s) | `183.400000` | `183.450000` |
+| Duplicates / non-monotonic | `0` | `0` |
+| `dt` min / median / max (s) | `0.050000` / `0.050000` / `0.500000` | `0.050000` / `0.050000` / `0.250000` |
+| `dt == 0.05 s` count | `1,141` (`54.5%`) | `2,750` (`86.7%`) |
+| Gaps `> 0.15 s` / `> 0.25 s` | `137` / `28` | `13` / `0` |
+| `vins_fusion_ros2_node` CPU (min / avg / max) | `11.0%` / `359.2%` / `392.0%` | `12.0%` / `291.6%` / `329.0%` |
+| `vins_fusion_ros2_node` RSS (min / avg / max) | `70.6` / `160.9` / `183.8 MiB` | `70.4` / `161.7` / `181.1 MiB` |
+| System RAM used (min / max) | `1000` / `1298 MiB` | `977` / `1268 MiB` |
+| System RAM avail (min / max) | `6323` / `6623 MiB` | `6357` / `6648 MiB` |
+| Crashes / dead samples | `0` (`92/92` alive) | `0` (`182/182` alive) |
+
+Note: On both runs `vins_node.log` reported clean initialization (`Initialization complete. Switching to NON_LINEAR mode.`) with no runtime warnings or errors.

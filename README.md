@@ -100,3 +100,15 @@ ros2 pkg list | grep -i vins
 ```
 
 Unchanged baseline EuRoC config and calibration files (`euroc_stereo_imu_config.yaml`, `euroc_mono_imu_config.yaml`, `cam0_mei.yaml`, `cam1_mei.yaml`) are stored in `config/`. No source patches were required.
+
+## Reproduction — Step 4 (Headless Stereo+IMU Run on `MH_01_easy`)
+
+```bash
+# Playback rate 1.0 (baseline real-time check; CPU-bound, skips frames)
+~/odometry_project/scripts/run_mh01.sh 1.0 ~/odometry_project/results/mh01_stereo_imu
+
+# Playback rate 0.5 (recommended on i5-8365U CPU-only)
+~/odometry_project/scripts/run_mh01.sh 0.5 ~/odometry_project/results/mh01_stereo_imu_rate05
+```
+
+Note: `vins_fusion_ros2` leaves `vio.csv` empty, so `run_mh01.sh` launches `scripts/record_odom.py` to record `/odometry` (`nav_msgs/msg/Odometry`) into `vio_tum.txt` and `odom_recorded.csv`.

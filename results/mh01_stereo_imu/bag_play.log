@@ -1,0 +1,8 @@
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797971760.485655713] [rosbag2_storage]: Opened database '/home/zbook/odometry_project/data/euroc_mh01/MH_01_easy_ros2/MH_01_easy_ros2.db3' for READ_ONLY.
+[INFO] [1797971760.485949723] [rosbag2_player]: Set rate to 1
+[INFO] [1797971760.541232761] [rosbag2_player]: Adding keyboard callbacks.
+[INFO] [1797971760.541419517] [rosbag2_player]: Press SPACE for Pause/Resume
+[INFO] [1797971760.541500271] [rosbag2_player]: Press CURSOR_RIGHT for Play Next Message
+[INFO] [1797971760.541562234] [rosbag2_player]: Press CURSOR_UP for Increase Rate 10%
+[INFO] [1797971760.541613404] [rosbag2_player]: Press CURSOR_DOWN for Decrease Rate 10%
+[INFO] [1797971760.544434686] [rosbag2_storage]: Opened database '/home/zbook/odometry_project/data/euroc_mh01/MH_01_easy_ros2/MH_01_easy_ros2.db3' for READ_ONLY.

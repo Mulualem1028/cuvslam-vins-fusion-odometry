@@ -99,3 +99,24 @@ Append-only log. Never delete entries. Every failure records the exact command, 
 - **Update:** User ran `sudo apt-get install -y libgoogle-glog-dev libceres-dev`. Verified installed: `libceres-dev 2.0.0+dfsg1-5` and `libgoogle-glog-dev 0.5.0+really0.4.0-2`.
 - **Build result:** `colcon build --symlink-install --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release` succeeded on the first attempt (`exit 0`, `7min 45s`, no OOM kill, no source edits, no patches needed). Ubuntu 22.04's `libceres-dev 2.0.0+dfsg1-5` is compatible with commit `0cdd0224` despite the README mentioning Ceres `2.1.0`.
 - **Warnings observed (non-fatal):** 42 compiler warnings in `stderr.log` due to `-Wextra -Wpedantic` (`28 [-Wdeprecated-copy]`, `7 [-Wvla]`, `6 [-Wuninitialized]`, `1 [-Wsign-compare]`). No action taken; source left untouched.
+
+## 2026-12-22 — `vins_fusion_ros2` does not write poses to `vio.csv`
+
+- **Command / Inspection:** `grep -rnE 'VINS_RESULT_PATH|vio\.csv|foutC|fout\s*<<' ws/src/vins_fusion_ros2/` and headless run `results/mh01_stereo_imu/vio.csv`
+- **Symptom:** `vio.csv` is created empty (`0` bytes).
+- **Diagnosis:** In `vins/include/vins/estimator/parameters.h:117-121`, `readParameters()` opens `OUTPUT_FOLDER + "/vio.csv"` and immediately calls `fout.close()`. Nowhere in the repository are poses written to that file.
+- **Fix / Workaround:** Added `scripts/record_odom.py` to subscribe to `/odometry` (`nav_msgs/msg/Odometry`) and write every received pose directly to `vio_tum.txt` (TUM format) and `odom_recorded.csv` with per-line flushing.
+
+## 2026-12-22 — `run_mh01.sh` failed under `set -u` when sourcing ROS 2 setup
+
+- **Command:** `~/odometry_project/scripts/run_mh01.sh 1.0 ~/odometry_project/results/mh01_stereo_imu`
+- **Symptom:** `/opt/ros/humble/setup.bash: line 8: AMENT_TRACE_SETUP_FILES: unbound variable` (exit code 1)
+- **Diagnosis:** ROS 2 Humble's `setup.bash` references unset environment variables, which aborts under `set -euo pipefail`.
+- **Fix:** Wrapped `source /opt/ros/humble/setup.bash` and `source "$HOME/odometry_project/ws/install/setup.bash"` with `set +u` / `set -u`.
+
+## 2026-12-22 — CPU-bound frame skipping at bag playback rate `1.0`
+
+- **Command:** `~/odometry_project/scripts/run_mh01.sh 1.0 ~/odometry_project/results/mh01_stereo_imu`
+- **Symptom:** Estimator did not crash, but only `2,095` poses were recorded over `183.400 s` (`~11.4 Hz` vs `20 Hz` input), with `137` gaps `> 0.15 s`, `28` gaps `> 0.25 s`, and `max_gap = 0.500 s`. Node CPU averaged `359.2%` (max `392.0%`).
+- **Diagnosis:** CPU-only stereo+IMU estimation on this 4-core i5-8365U cannot sustain full `20 Hz` real-time playback without skipping frames (`vins_fusion_ros2` also polls/publishes `/odometry` with queue depth `1` every `20 ms`).
+- **Fix / Workaround:** Re-ran at playback rate `0.5` (`results/mh01_stereo_imu_rate05/`): poses increased to `3,173` (`+51.5%`, `2,750` consecutive `0.05 s` steps = `86.7%`), `max_gap` halved to `0.250 s`, gaps `> 0.25 s` dropped to `0`, and average CPU dropped to `291.6%` (max `329.0%`). Rate `0.5` is recommended for subsequent evaluation/runs; rate `0.3` can be tested later if needed.
