@@ -263,3 +263,44 @@ Script: `scripts/run_mh01.sh <rate> <out_dir>`
 | Crashes / dead samples | `0` (`92/92` alive) | `0` (`182/182` alive) |
 
 Note: On both runs `vins_node.log` reported clean initialization (`Initialization complete. Switching to NON_LINEAR mode.`) with no runtime warnings or errors.
+
+## Step 5 — Trajectory Evaluation with `evo` (2026-12-23)
+
+Script: `scripts/eval_mh01.sh` (runs with `MPLBACKEND=Agg` and temporary `sitecustomize.py` shim on `PYTHONPATH` for the dual-matplotlib `mpl_toolkits` collision; see `LOG.md`).
+
+### Evaluation Settings & Exact Commands
+
+- Ground-truth conversion (EuRoC CSV → TUM, timestamps in seconds):
+  ```bash
+  evo_traj euroc data/euroc_mh01/mav0/state_groundtruth_estimate0/data.csv --save_as_tum --no_warnings
+  # moved data.tum -> results/gt_mh01_tum.txt (36,382 poses, 80.626 m)
+  ```
+- Alignment: SE(3) Umeyama without scale correction (`-a`), `--t_max_diff 0.01` (`max_match_diff_ms = 0.000` for both runs).
+- RPE mode: `--delta 1 --delta_unit m --all_pairs` (applied identically to both runs and both translation and rotation RPE).
+- Commands executed per run (`<tag>` in `{rate05, rate10}`, `<est>` in `{results/mh01_stereo_imu_rate05/vio_tum.txt, results/mh01_stereo_imu/vio_tum.txt}`):
+  ```bash
+  evo_traj tum <est> --ref results/gt_mh01_tum.txt -a --t_max_diff 0.01 \
+    --plot_mode xy --save_plot results/plots/traj_xy_mh01_<tag>.png --no_warnings
+  evo_traj tum <est> --ref results/gt_mh01_tum.txt -a --t_max_diff 0.01 \
+    --plot_mode xz --save_plot results/plots/traj_xz_mh01_<tag>.png --no_warnings
+  evo_ape tum results/gt_mh01_tum.txt <est> -a -r trans_part --t_max_diff 0.01 \
+    --plot_mode xy --plot_x_dimension seconds \
+    --save_plot results/plots/ape_mh01_<tag>.png \
+    --save_results results/ape_mh01_<tag>.zip --no_warnings -v
+  evo_rpe tum results/gt_mh01_tum.txt <est> -a -r trans_part --delta 1 --delta_unit m --all_pairs \
+    --t_max_diff 0.01 --plot_mode xy --plot_x_dimension seconds \
+    --save_plot results/plots/rpe_trans_mh01_<tag>.png \
+    --save_results results/rpe_trans_mh01_<tag>.zip --no_warnings -v
+  evo_rpe tum results/gt_mh01_tum.txt <est> -a -r angle_deg --delta 1 --delta_unit m --all_pairs \
+    --t_max_diff 0.01 --plot_mode xy --plot_x_dimension seconds \
+    --save_plot results/plots/rpe_rot_mh01_<tag>.png \
+    --save_results results/rpe_rot_mh01_<tag>.zip --no_warnings -v
+  ```
+
+### Summary Metrics (SE(3) Umeyama, no scale; RPE `delta = 1 m`, `--all_pairs`)
+
+- Ground truth path length: `80.626212 m` (`36,382` poses, `181.905 s`).
+- Matched poses (`t_max_diff = 0.01 s`, `max_match_diff = 0.000 ms`):
+  - `rate05` (MAIN): `3,153 / 3,173` (`7` before GT, `13` after GT); path length `78.128880 m` full (`77.747 m` matched); `3,079` RPE pairs.
+  - `rate10` (comparison): `2,077 / 2,095` (`4` before GT, `14` after GT); path length `77.902126 m` full (`77.519 m` matched); `2,024` RPE pairs.
+- Note: `.zip` result archives are generated locally under `results/` by `scripts/eval_mh01.sh` and gitignored by `*.zip`.

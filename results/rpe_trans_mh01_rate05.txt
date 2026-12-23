@@ -1,0 +1,42 @@
+--------------------------------------------------------------------------------
+Loaded 36382 stamps and poses from: /home/zbook/odometry_project/results/gt_mh01_tum.txt
+Loaded 3173 stamps and poses from: /home/zbook/odometry_project/results/mh01_stereo_imu_rate05/vio_tum.txt
+--------------------------------------------------------------------------------
+Synchronizing trajectories (nearest_time method)...
+Timestamps are sorted, using binary search for matching.
+Found 3153 of max. 3173 possible matching timestamps between...
+	/home/zbook/odometry_project/results/gt_mh01_tum.txt
+and:	/home/zbook/odometry_project/results/mh01_stereo_imu_rate05/vio_tum.txt
+..with max. time diff.: 0.01 (s) and time offset: 0.0 (s).
+--------------------------------------------------------------------------------
+Aligning using Umeyama's method...
+Rotation of alignment:
+[[-8.58294506e-01 -5.12805075e-01  1.90130689e-02]
+ [ 5.13157115e-01 -8.57745314e-01  3.07042725e-02]
+ [ 5.63064010e-04  3.61099999e-02  9.99347663e-01]]
+Translation of alignment:
+[ 4.58256421 -1.47442213  0.82334353]
+Scale correction: 1.0
+--------------------------------------------------------------------------------
+Found 3079 pairs with delta 1.0 (m) among 3153 poses using all pairs.
+Compared 3079 relative pose pairs, delta = 1.0 (m) with all pairs.
+Calculating RPE for translation part pose relation...
+--------------------------------------------------------------------------------
+RPE w.r.t. translation part (m)
+for delta = 1.0 (m) using all pairs
+(with SE(3) Umeyama alignment)
+
+       max	0.081955
+      mean	0.033131
+    median	0.031154
+       min	0.000792
+      rmse	0.037515
+       sse	4.333264
+       std	0.017599
+
+--------------------------------------------------------------------------------
+Plotting results... 
+Plot saved to /home/zbook/odometry_project/results/plots/rpe_trans_mh01_rate05_raw.png
+Plot saved to /home/zbook/odometry_project/results/plots/rpe_trans_mh01_rate05_map.png
+--------------------------------------------------------------------------------
+Saving results to /home/zbook/odometry_project/results/rpe_trans_mh01_rate05.zip...

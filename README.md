@@ -112,3 +112,11 @@ Unchanged baseline EuRoC config and calibration files (`euroc_stereo_imu_config.
 ```
 
 Note: `vins_fusion_ros2` leaves `vio.csv` empty, so `run_mh01.sh` launches `scripts/record_odom.py` to record `/odometry` (`nav_msgs/msg/Odometry`) into `vio_tum.txt` and `odom_recorded.csv`.
+
+## Reproduction — Step 5 (Trajectory Evaluation with `evo`)
+
+```bash
+~/odometry_project/scripts/eval_mh01.sh
+```
+
+This converts `data/euroc_mh01/mav0/state_groundtruth_estimate0/data.csv` to `results/gt_mh01_tum.txt`, checks timestamp overlap, evaluates both `rate05` (main) and `rate10` (comparison) with SE(3) Umeyama alignment (`-a`, no scale correction) and `delta = 1 m --all_pairs` for RPE, saves text outputs and `.zip` archives (gitignored) in `results/`, and saves PNG plots in `results/plots/` using `MPLBACKEND=Agg`.

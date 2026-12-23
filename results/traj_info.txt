@@ -1,0 +1,83 @@
+# Ground Truth: /home/zbook/odometry_project/results/gt_mh01_tum.txt
+--------------------------------------------------------------------------------
+name:	gt_mh01_tum
+infos:
+	duration (s)	181.90499997138977
+	nr. of poses	36382
+	path length (m)	80.62621184727759
+	pos_end (m)	[ 4.572531 -1.942023  0.61962 ]
+	pos_start (m)	[ 4.688319 -1.786938  0.783338]
+	t_end (s)	1403636762.7435555
+	t_start (s)	1403636580.8385556
+checks:
+	SE(3) conform	yes
+	array shapes	ok
+	nr. of stamps	ok
+	quaternions	invalid (must be unit quaternions)
+	timestamps	ok
+stats:
+	dt_avg (s)	0.005000
+	dt_max (s)	0.005000
+	dt_min (s)	0.005000
+	v_avg (km/h)	1.595637
+	v_avg (m/s)	0.443233
+	v_max (km/h)	7.998436
+	v_max (m/s)	2.221788
+	v_min (km/h)	0.000000
+	v_min (m/s)	0.000000
+
+# Estimate (rate 0.5, MAIN): /home/zbook/odometry_project/results/mh01_stereo_imu_rate05/vio_tum.txt
+--------------------------------------------------------------------------------
+name:	vio_tum
+infos:
+	duration (s)	183.44999980926514
+	nr. of poses	3173
+	path length (m)	78.12887998208116
+	pos_end (m)	[-0.20858598  0.46197809 -0.07091929]
+	pos_start (m)	[-0.01228399  0.00860405 -0.25337525]
+	t_end (s)	1403636763.8135555
+	t_start (s)	1403636580.3635557
+checks:
+	SE(3) conform	yes
+	array shapes	ok
+	nr. of stamps	ok
+	quaternions	ok
+	timestamps	ok
+stats:
+	dt_avg (s)	0.057834
+	dt_max (s)	0.250000
+	dt_min (s)	0.050000
+	v_avg (km/h)	1.490901
+	v_avg (m/s)	0.414139
+	v_max (km/h)	7.061552
+	v_max (m/s)	1.961542
+	v_min (km/h)	0.000112
+	v_min (m/s)	0.000031
+
+# Estimate (rate 1.0, comparison): /home/zbook/odometry_project/results/mh01_stereo_imu/vio_tum.txt
+--------------------------------------------------------------------------------
+name:	vio_tum
+infos:
+	duration (s)	183.40000009536743
+	nr. of poses	2095
+	path length (m)	77.90212646998133
+	pos_end (m)	[-0.14316989  0.44323977 -0.17826348]
+	pos_start (m)	[-0.01381758  0.00996391 -0.28112649]
+	t_end (s)	1403636763.8135555
+	t_start (s)	1403636580.4135554
+checks:
+	SE(3) conform	yes
+	array shapes	ok
+	nr. of stamps	ok
+	quaternions	ok
+	timestamps	ok
+stats:
+	dt_avg (s)	0.087584
+	dt_max (s)	0.500000
+	dt_min (s)	0.050000
+	v_avg (km/h)	1.349215
+	v_avg (m/s)	0.374782
+	v_max (km/h)	6.970395
+	v_max (m/s)	1.936221
+	v_min (km/h)	0.000099
+	v_min (m/s)	0.000027

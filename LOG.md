@@ -120,3 +120,23 @@ Append-only log. Never delete entries. Every failure records the exact command, 
 - **Symptom:** Estimator did not crash, but only `2,095` poses were recorded over `183.400 s` (`~11.4 Hz` vs `20 Hz` input), with `137` gaps `> 0.15 s`, `28` gaps `> 0.25 s`, and `max_gap = 0.500 s`. Node CPU averaged `359.2%` (max `392.0%`).
 - **Diagnosis:** CPU-only stereo+IMU estimation on this 4-core i5-8365U cannot sustain full `20 Hz` real-time playback without skipping frames (`vins_fusion_ros2` also polls/publishes `/odometry` with queue depth `1` every `20 ms`).
 - **Fix / Workaround:** Re-ran at playback rate `0.5` (`results/mh01_stereo_imu_rate05/`): poses increased to `3,173` (`+51.5%`, `2,750` consecutive `0.05 s` steps = `86.7%`), `max_gap` halved to `0.250 s`, gaps `> 0.25 s` dropped to `0`, and average CPU dropped to `291.6%` (max `329.0%`). Rate `0.5` is recommended for subsequent evaluation/runs; rate `0.3` can be tested later if needed.
+
+## 2026-12-23 — `evo_traj` / `evo` plotting crashed with `ImportError: cannot import name 'docstring' from 'matplotlib'`
+
+- **Command:** `evo_traj tum results/mh01_stereo_imu_rate05/vio_tum.txt --ref results/gt_mh01_tum.txt -a --t_max_diff 0.01 --plot_mode xy --save_plot results/plots/traj_xy_mh01_rate05.png --no_warnings`
+- **Symptom:**
+  ```text
+  UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed...
+  File "/usr/lib/python3/dist-packages/mpl_toolkits/mplot3d/axes3d.py", line 23, in <module>
+    from matplotlib import _api, cbook, docstring, _preprocess_data
+  ImportError: cannot import name 'docstring' from 'matplotlib' (/home/zbook/.local/lib/python3.10/site-packages/matplotlib/__init__.py)
+  ```
+- **Diagnosis:** Ubuntu 22.04's system `python3-matplotlib 3.5.1` ships `/usr/lib/python3/dist-packages/matplotlib-3.5.1-nspkg.pth`, which runs at Python startup during `site.main()` and pre-registers `sys.modules['mpl_toolkits'].__path__ = ['/usr/lib/python3/dist-packages/mpl_toolkits']`. User pip `matplotlib 3.10.9` (required because `evo 1.38.0` requires `matplotlib>=3.6.0`) uses a PEP 420 namespace package without an `nspkg.pth`, so `mpl_toolkits.mplot3d` always loaded from system `3.5.1` while `matplotlib` loaded from user `3.10.9` (where `matplotlib.docstring` was removed).
+- **Fix / Workaround:** Added a non-destructive temporary `sitecustomize.py` shim in `scripts/eval_mh01.sh` (created in `mktemp -d` and exported via `PYTHONPATH`) that sets `sys.modules["mpl_toolkits"].__path__` to `[os.path.join(site.getusersitepackages(), "mpl_toolkits")]` when present. Neither system nor user packages were modified, and no `sudo` was required.
+
+## 2026-12-23 — `gt_mh01_tum.txt` failed strict unit-quaternion check in `evo_traj --full_check`
+
+- **Command:** `evo_traj tum results/gt_mh01_tum.txt --full_check --no_warnings`
+- **Symptom:** `quaternions: invalid (must be unit quaternions)` (all other checks `SE(3) conform`, `array shapes`, `nr. of stamps`, `timestamps` passed).
+- **Diagnosis:** Measuring all `36,382` poses in `results/gt_mh01_tum.txt` (converted from `data/euroc_mh01/mav0/state_groundtruth_estimate0/data.csv`) gave quaternion norm range `[0.999999222, 1.000067541]`, `max_abs_err = 6.754e-05` (worst at row `2849`, `t=1403636595.083556`, `norm=1.000067541`).
+- **Fix / Verification:** Verified that normalizing GT quaternions into a temporary file produces identical results to all 6 printed decimals on `rate05` (`ATE rmse 0.248062`, `mean 0.236381`, `max 0.383460`; `RPE angle_deg rmse 1.241007`, `mean 0.656403`, `max 7.520685`). Kept the unmodified `evo_traj euroc --save_as_tum` output in `results/gt_mh01_tum.txt`.

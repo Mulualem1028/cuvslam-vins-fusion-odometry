@@ -1,0 +1,40 @@
+--------------------------------------------------------------------------------
+Loaded 36382 stamps and poses from: /home/zbook/odometry_project/results/gt_mh01_tum.txt
+Loaded 2095 stamps and poses from: /home/zbook/odometry_project/results/mh01_stereo_imu/vio_tum.txt
+--------------------------------------------------------------------------------
+Synchronizing trajectories (nearest_time method)...
+Timestamps are sorted, using binary search for matching.
+Found 2077 of max. 2095 possible matching timestamps between...
+	/home/zbook/odometry_project/results/gt_mh01_tum.txt
+and:	/home/zbook/odometry_project/results/mh01_stereo_imu/vio_tum.txt
+..with max. time diff.: 0.01 (s) and time offset: 0.0 (s).
+--------------------------------------------------------------------------------
+Aligning using Umeyama's method...
+Rotation of alignment:
+[[-0.85622279 -0.51614419  0.02185664]
+ [ 0.51660089 -0.85564797  0.03146544]
+ [ 0.00246089  0.03823259  0.99926584]]
+Translation of alignment:
+[ 4.6080993  -1.51155369  0.88294831]
+Scale correction: 1.0
+--------------------------------------------------------------------------------
+Compared 2077 absolute pose pairs.
+Calculating APE for translation part pose relation...
+--------------------------------------------------------------------------------
+APE w.r.t. translation part (m)
+(with SE(3) Umeyama alignment)
+
+       max	0.399718
+      mean	0.217525
+    median	0.239288
+       min	0.068573
+      rmse	0.227985
+       sse	107.956769
+       std	0.068265
+
+--------------------------------------------------------------------------------
+Plotting results... 
+Plot saved to /home/zbook/odometry_project/results/plots/ape_mh01_rate10_raw.png
+Plot saved to /home/zbook/odometry_project/results/plots/ape_mh01_rate10_map.png
+--------------------------------------------------------------------------------
+Saving results to /home/zbook/odometry_project/results/ape_mh01_rate10.zip...
