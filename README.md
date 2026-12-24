@@ -58,7 +58,7 @@ Engineering workspace for replicating **VINS-Fusion** (Paper 9) in ROS 2 Humble 
    rviz2
    ```
 
-> **Current status:** Steps 1–7 complete (`ros-humble-desktop`, `ros-dev-tools`, `evo` with pinned `numpy==1.24.4`, `vins_fusion_ros2` build, EuRoC `MH_01_easy` bag, headless runs at rates `1.0` and `0.5`, `evo` evaluation, RViz2 script, and `docs/report_facts.md`).
+> **Current status:** Steps 1–8 complete (`ros-humble-desktop`, `ros-dev-tools`, `evo` with pinned `numpy==1.24.4`, `vins_fusion_ros2` build, EuRoC `MH_01_easy` bag, headless runs at rates `1.0` and `0.5`, `evo` evaluation, RViz2 script, `docs/report_facts.md`, and Part 5 handheld camera tools tested on synthetic data).
 
 ## Reproduction — Step 2 (Source Code & EuRoC `MH_01_easy` Data)
 
@@ -145,3 +145,35 @@ Requires WSLg (`DISPLAY=:0`, `WAYLAND_DISPLAY=wayland-0` inside `Ubuntu-22.04`).
 ```
 
 Starts `vins_fusion_ros2_node` directly (no `ros2 run` wrapper, so shutdown leaves no orphan process), `rviz2` with `config/mh01.rviz` (showing `/path`, `/odometry`, `TF`, `/point_cloud`, `/margin_cloud`, `/keyframe_point`, and `/image_track`), and `ros2 bag play --clock`. Logs go to `/tmp/mh01_rviz` and no trajectories are recorded or overwritten. Close RViz2 or press `Ctrl+C` in the terminal to stop all processes cleanly.
+
+## Reproduction — Step 8 (Part 5 Handheld Camera Tools)
+
+Prepared and verified on synthetic data only (no real handheld recording yet).
+
+1. **Calibrate camera from checkerboard images** (outputs `PINHOLE` YAML matching `vins_fusion_ros2`; place it in `config/` because `cam0_calib` is resolved relative to the config file directory):
+   ```bash
+   python3 ~/odometry_project/scripts/calibrate_camera.py \
+     --images /path/to/checkerboard_images \
+     --cols 9 --rows 6 --square-size 0.025 \
+     --out ~/odometry_project/config/own_cam0_pinhole.yaml
+   ```
+   (`--allow-k3` estimates `k3`, though `vins_fusion_ros2`'s `PINHOLE` model reads only `k1, k2, p1, p2`.)
+2. **Convert video (and optional IMU CSV) to a ROS 2 Humble sqlite3 bag**:
+   ```bash
+   # Video only -> /cam0/image_raw (mono8, timestamps from FPS)
+   python3 ~/odometry_project/scripts/video_to_ros2bag.py \
+     --video /path/to/recording.mp4 \
+     --dst ~/odometry_project/data/own_run/bag
+
+   # Video + IMU CSV (timestamp,gx,gy,gz,ax,ay,az) -> /cam0/image_raw + /imu0
+   python3 ~/odometry_project/scripts/video_to_ros2bag.py \
+     --video /path/to/recording.mp4 \
+     --imu-csv /path/to/imu.csv \
+     --dst ~/odometry_project/data/own_run/bag
+   ```
+3. **Edit `config/own_mono_config.yaml`** (fill in all `# TODO:` fields: `image_width`, `image_height`, `cam0_calib`, `output_path`, `pose_graph_save_path`, and `body_T_cam0` / IMU noise values if using `imu: 1`).
+   > **Note:** Unmodified `vins_fusion_ros2` has no `isMonoWithoutImu()` initialization branch in `estimator.cpp` (`imu: 0, num_of_cam: 1`). For real handheld runs without source edits, provide synchronized `/imu0` data and set `imu: 1` (or use stereo).
+4. **Compute closed-loop end-point error from a recorded TUM trajectory**:
+   ```bash
+   python3 ~/odometry_project/scripts/end_point_error.py /path/to/vio_tum.txt
+   ```

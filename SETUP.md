@@ -320,3 +320,39 @@ Script: `scripts/eval_mh01.sh` (runs with `MPLBACKEND=Agg` and temporary `sitecu
   - `rate=0.5` (default, `~6m 16s` bag playback): `vins_fusion_ros2_node` `283%–292%` CPU, `rviz2` `46.8%–48.7%` CPU, `/path` grew (`32 -> 136`, `13.96 Hz` sim early; `1070 -> 1134`, `12.87 Hz` sim active flight).
   - `rate=0.3` (optional lower-CPU, `~10m 26s` bag playback): `vins_fusion_ros2_node` `156%–195%` CPU, `rviz2` `40.7%–42.1%` CPU, `/path` `63 -> 141` (`18.80 Hz` sim).
   - Clean shutdown verified (`SIGTERM` leaves zero orphan `vins_fusion_ros2_node`, `rviz2`, or `ros2 bag play` processes).
+
+## Step 8 — Part 5 Handheld Camera Tools (2026-12-24)
+
+No real handheld recording exists yet; tools were prepared and verified on synthetic test data only (temporary files created under `/tmp` and deleted automatically). No `sudo` or extra packages were required (`cv2 4.5.4`, `numpy 1.24.4`, `rosbags 0.11.11` already installed).
+
+### New Scripts & Config Template
+
+- `scripts/calibrate_camera.py` — OpenCV checkerboard calibration (`cv2.findChessboardCorners`, `cv2.cornerSubPix`, `cv2.calibrateCamera` with `CALIB_FIX_K3` by default so the 4 distortion coefficients match `vins_fusion_ros2`'s `PinholeCamera.cc`; optional `--allow-k3`). Prints `K`, distortion coeffs, RMS and mean L2 reprojection error, writes `%YAML:1.0` `PINHOLE` YAML matching `ws/src/vins_fusion_ros2/config/euroc/cam0_pinhole.yaml`, and re-opens the written YAML with `cv2.FileStorage` to confirm validity.
+- `scripts/video_to_ros2bag.py` — converts video to ROS 2 Humble sqlite3 bag (`Writer(version=8, StoragePlugin.SQLITE3)`, `Stores.ROS2_HUMBLE`) with `/cam0/image_raw` (`sensor_msgs/msg/Image`, `mono8`, timestamps derived from FPS). Optionally reads `--imu-csv` (`timestamp, gx, gy, gz, ax, ay, az`) and writes interleaved `/imu0` (`sensor_msgs/msg/Imu`), with `--imu-time-unit {auto,s,ms,us,ns}`, `--fps`, `--start-time`, `--max-width`, and `--overwrite`.
+- `scripts/end_point_error.py` — reads a TUM format trajectory and prints pose count, duration, start/end positions, `(dx, dy, dz)`, closed-loop end-point error (`m`), total path length (`m`), and error as `%` of path length (optional `--json`).
+- `config/own_mono_config.yaml` — monocular template derived from `config/euroc_mono_imu_config.yaml`. Note: `vins_fusion_ros2` has no `isMonoWithoutImu()` initialization branch (see `LOG.md`).
+
+### Parameter Differences: `config/own_mono_config.yaml` vs `config/euroc_mono_imu_config.yaml`
+
+| Parameter | Old Value (`euroc_mono_imu_config.yaml`) | New Value (`own_mono_config.yaml`) | Reason |
+|---|---|---|---|
+| `imu` | `1` | `0` | Default template with no IMU (see `LOG.md` limitation) |
+| `output_path` | `"~/output/"` | `"/home/zbook/odometry_project/results/own_mono"` | Project results folder placeholder (`# TODO:`) |
+| `cam0_calib` | `"cam0_mei.yaml"` | `"own_cam0_pinhole.yaml"` | Pinhole YAML filename resolved relative to `config/` (`# TODO:`) |
+| `cam1_calib` | `"cam1_mei.yaml"` | commented out | Unused when `num_of_cam: 1` |
+| `image_width` | `752` | `640` | Placeholder resolution (`# TODO:`) |
+| `image_height` | `480` | `480` (marked `# TODO:`) | Placeholder resolution |
+| `use_gpu`, `use_gpu_acc_flow`, `use_gpu_ceres` | absent | `0`, `0`, `0` | Explicitly disabled for CPU-only WSL2 (matches stereo config) |
+| `body_T_cam0` | EuRoC 4x4 camera-in-IMU matrix | 4x4 identity matrix | Placeholder when `imu: 0` (`# TODO:` if `imu: 1`) |
+| `pose_graph_save_path` | `"~/output/pose_graph/"` | `"/home/zbook/odometry_project/results/own_mono/pose_graph/"` | Project results folder placeholder (`# TODO:`) |
+
+All other parameters (`num_of_cam: 1`, `imu_topic`, `image0_topic`, `image1_topic`, `estimate_extrinsic: 0`, `multiple_thread: 1`, `max_cnt: 150`, `min_dist: 30`, `freq: 10`, `F_threshold: 1.0`, `show_track: 1`, `flow_back: 1`, `max_solver_time: 0.04`, `max_num_iterations: 8`, `keyframe_parallax: 10.0`, `acc_n`, `gyr_n`, `acc_w`, `gyr_w`, `g_norm`, `estimate_td: 0`, `td: 0.0`, `load_previous_pose_graph: 0`, `save_image: 1`) are unchanged. Validated readable by `cv2.FileStorage`.
+
+### Synthetic Verification Results (2026-12-24)
+
+- `scripts/video_to_ros2bag.py` (video only, synthetic `640x480` `20 FPS` MJPG `.avi`, `30` frames): `0.21s`, `ros2 bag info` confirmed `30` msgs on `/cam0/image_raw`, duration `1.450 s`, `8.8 MiB`, `sqlite3`.
+- `scripts/video_to_ros2bag.py` (video + synthetic `200 Hz` IMU CSV, `300` rows): `0.24s`, `ros2 bag info` confirmed `330` msgs (`30` `/cam0/image_raw`, `300` `/imu0`), duration `1.495 s`, `8.9 MiB`. `rosbags` read-back confirmed `mono8`, `640x480`, `step=640`, `307200` bytes/frame, `dt_cam = 50.0 ms` (`0.0..1.45 s`), `dt_imu = 5.0 ms` (`0.0..1.495 s`).
+- `scripts/end_point_error.py`:
+  - Synthetic 5-pose loop (`(0,0,0)->(10,0,0)->(10,10,0)->(0,10,0)->(0.3,0.4,0)`): `End-point error = 0.500000 m`, `Path length = 39.604686 m`, `Error = 1.2625%` (exact match to analytical values).
+  - Read-only sanity check on `results/mh01_stereo_imu_rate05/vio_tum.txt`: `3,173` poses, `End-point error = 0.526662 m`, `Path length = 78.128880 m`, `Error = 0.6741%`.
+- `scripts/calibrate_camera.py` (8 synthetic warped `640x480` checkerboard images, `7x5` inner corners, `square_size=0.025 m`, true `fx=fy=500, cx=320, cy=240, k1=-0.10, k2=0.02, p1=p2=0`): `8/8` detected, recovered `fx=500.136723`, `fy=500.002520`, `cx=319.629893`, `cy=240.290959`, `k1=-0.10338816`, `k2=0.03085703`, RMS reprojection error `0.172361 px`, mean L2 `0.137755 px`; output YAML re-opened cleanly with `cv2.FileStorage`.
