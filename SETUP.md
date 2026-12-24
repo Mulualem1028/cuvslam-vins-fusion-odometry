@@ -356,3 +356,44 @@ All other parameters (`num_of_cam: 1`, `imu_topic`, `image0_topic`, `image1_topi
   - Synthetic 5-pose loop (`(0,0,0)->(10,0,0)->(10,10,0)->(0,10,0)->(0.3,0.4,0)`): `End-point error = 0.500000 m`, `Path length = 39.604686 m`, `Error = 1.2625%` (exact match to analytical values).
   - Read-only sanity check on `results/mh01_stereo_imu_rate05/vio_tum.txt`: `3,173` poses, `End-point error = 0.526662 m`, `Path length = 78.128880 m`, `Error = 0.6741%`.
 - `scripts/calibrate_camera.py` (8 synthetic warped `640x480` checkerboard images, `7x5` inner corners, `square_size=0.025 m`, true `fx=fy=500, cx=320, cy=240, k1=-0.10, k2=0.02, p1=p2=0`): `8/8` detected, recovered `fx=500.136723`, `fy=500.002520`, `cx=319.629893`, `cy=240.290959`, `k1=-0.10338816`, `k2=0.03085703`, RMS reprojection error `0.172361 px`, mean L2 `0.137755 px`; output YAML re-opened cleanly with `cv2.FileStorage`.
+
+## Step 9 — Part 5 Monocular + IMU Pipeline (2026-12-24)
+
+Replaced `config/own_mono_config.yaml` (no-IMU template, removed via `git rm`) with `config/own_mono_imu_config.yaml` (`imu: 1, num_of_cam: 1`). Verified in `vins_fusion_ros2` source: `ExtrinsicEstimationMode::INITIALIZE = 2` (`parameters.h:32`, `estimator.cpp:412-422`) and `estimate_td: 1` (`parameters.h:173, 208`) are both supported.
+
+### New / Updated Files
+
+- `config/own_mono_imu_config.yaml` — monocular + IMU template derived from `config/euroc_mono_imu_config.yaml`.
+- `scripts/check_imu_csv.py` — inspects IMU CSV (`timestamp,gx,gy,gz,ax,ay,az`): sample rate, `dt` min/median/max, monotonicity, gaps (`> 2.5x median dt`), first-2s `|accel|` magnitude, unit guesses & warnings, and optional conversion (`--g-to-ms2`, `--deg-to-rad`, `--flip-accel`, `--time-unit`, `--out`).
+- `scripts/video_to_ros2bag.py` — added `--imu-offset <sec>` (`t_imu_aligned = t_imu + imu_offset`), negative-timestamp/overlap warnings, and tap-alignment docstring.
+- `scripts/run_own.sh <video> <imu.csv> <camera_yaml>` — runs `check_imu_csv.py`, converts via `video_to_ros2bag.py`, writes a run config copying `<camera_yaml>` alongside it, launches `vins_fusion_ros2_node` directly (no `ros2 run` wrapper), records `/odometry` to `<out>/vio_tum.txt`, optionally launches `rviz2 -d config/mh01.rviz` (`--rviz`), plays the bag at `--rate` (default `0.5`), and runs `scripts/end_point_error.py` if `>= 2` poses were recorded.
+- `docs/part5_howto.md` — concise checklist for calibration, recording with tap sync, IMU checking, and running `run_own.sh`.
+
+### Parameter Differences: `config/own_mono_imu_config.yaml` vs `config/euroc_mono_imu_config.yaml`
+
+| Parameter | Old Value (`euroc_mono_imu_config.yaml`) | New Value (`own_mono_imu_config.yaml`) | Reason |
+|---|---|---|---|
+| `output_path` | `"~/output/"` | `"/home/zbook/odometry_project/results/own"` | Project results folder (`# TODO:`) |
+| `cam0_calib` | `"cam0_mei.yaml"` | `"own_cam0_pinhole.yaml"` | Pinhole calibration YAML filename (`# TODO:`) |
+| `cam1_calib` | `"cam1_mei.yaml"` | commented out | Unused when `num_of_cam: 1` |
+| `image_width` | `752` | `640` | Placeholder resolution (`# TODO:`) |
+| `image_height` | `480` | `480` (marked `# TODO:`) | Placeholder resolution |
+| `use_gpu`, `use_gpu_acc_flow`, `use_gpu_ceres` | absent | `0`, `0`, `0` | Explicitly disabled for CPU-only WSL2 |
+| `estimate_extrinsic` | `0` | `2` | Online rotation calibration for unknown phone camera–IMU transform |
+| `body_T_cam0` | EuRoC 4x4 matrix | 4x4 identity matrix | Neutral initial guess (code uses `I, 0` when `estimate_extrinsic: 2`) |
+| `g_norm` | `9.81007` | `9.81` | Standard gravity magnitude (`# TODO:` optional local `g`) |
+| `estimate_td` | `0` | `1` | Online camera–IMU time-offset estimation |
+| `pose_graph_save_path` | `"~/output/pose_graph/"` | `"/home/zbook/odometry_project/results/own/pose_graph/"` | Project results folder (`# TODO:`) |
+
+Unchanged from `euroc_mono_imu_config.yaml`: `imu: 1`, `num_of_cam: 1`, `imu_topic: "/imu0"`, `image0_topic: "/cam0/image_raw"`, `image1_topic: "/cam1/image_raw"`, `multiple_thread: 1`, `max_cnt: 150`, `min_dist: 30`, `freq: 10`, `F_threshold: 1.0`, `show_track: 1`, `flow_back: 1`, `max_solver_time: 0.04`, `max_num_iterations: 8`, `keyframe_parallax: 10.0`, `acc_n: 0.1`, `gyr_n: 0.01`, `acc_w: 0.001`, `gyr_w: 0.0001`, `td: 0.0`, `load_previous_pose_graph: 0`, `save_image: 1`. (IMU noise values match all 4 upstream IMU configs in `ws/src/vins_fusion_ros2/config/`: `euroc_mono_imu`, `realsense_d435i`, `mynteye`, `A3_ptgrey`, which also comment higher-noise alternatives `acc_n=0.2`, `gyr_n=0.05`, `acc_w=0.002/0.02`.)
+
+### Synthetic End-to-End Verification Results (2026-12-24)
+
+- `scripts/check_imu_csv.py`:
+  - `imu_good.csv` (`200 Hz`, `|accel|=9.81`, `|gyro| max=0.02`): `Status: OK (no warnings)`.
+  - `imu_bad.csv` (`-1.0 g`, `25 deg/s` max, 1 dropped sample): emitted both `g` and `deg/s` warnings; converted with `--g-to-ms2 --deg-to-rad --flip-accel --out` → `|accel|=9.806650`, `[0, 0, +9.8066]`, `|gyro| max=0.4363 rad/s`, `Status: OK (no warnings)`.
+  - `imu_nograv.csv` (`|accel|=0.024495`): emitted gravity-removed warning.
+- `scripts/run_own.sh` (synthetic `640x480` `20 FPS` `100`-frame video + `1050`-row `200 Hz` IMU CSV + synthetic `PINHOLE` YAML, `--rate 0.5 --imu-offset 0.25`, temp output under `/tmp`):
+  - Exit code `0`; bag created in `0.44s` (`100` frames `[0.000, 4.950]s`, `1050` IMU msgs shifted to `[0.250, 5.495]s`, overlap `4.700s`).
+  - `vins_fusion_ros2_node` logged `USE_IMU: 1`, `STEREO: 0`, `Average acceleration: 0 0 9.81`, `init R0: Identity`, and exited cleanly on `SIGINT/SIGTERM` with `NONE` leftover processes.
+  - Recorded poses: `0` (expected: synthetic 2D-shifted frames lack 3D parallax/motion for initialization; `run_own.sh` handled this gracefully).

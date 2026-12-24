@@ -1,0 +1,83 @@
+%YAML:1.0
+
+# Monocular + IMU VINS-Fusion configuration template for a handheld phone recording.
+# Derived from config/euroc_mono_imu_config.yaml.
+#
+# Uses imu: 1, num_of_cam: 1 because unmodified vins_fusion_ros2 has NO initialization
+# branch for isMonoWithoutImu() (imu: 0, num_of_cam: 1) in estimator.cpp:426-441.
+
+#common parameters
+#support: 1 imu 1 cam; 1 imu 2 cam; 2 cam
+imu: 1
+num_of_cam: 1
+
+imu_topic: "/imu0"
+image0_topic: "/cam0/image_raw"
+image1_topic: "/cam1/image_raw"     # Unused when num_of_cam: 1
+output_path: "/home/zbook/odometry_project/results/own"   # TODO: set to your output dir (note: vio.csv stays 0 bytes; run_own.sh records /odometry)
+
+# NOTE: vins_fusion_ros2 resolves cam0_calib RELATIVE to the directory containing this YAML file.
+# scripts/run_own.sh copies your camera YAML next to the generated run config automatically.
+cam0_calib: "own_cam0_pinhole.yaml"   # TODO: replace with your calibrated PINHOLE YAML filename in config/
+# cam1_calib: "cam1_mei.yaml"         # Unused when num_of_cam: 1
+image_width: 640                      # TODO: replace with your video width (pixels)
+image_height: 480                     # TODO: replace with your video height (pixels)
+
+# GPU acceleration (disabled on CPU-only WSL2)
+use_gpu         : 0
+use_gpu_acc_flow: 0
+use_gpu_ceres   : 0
+
+# Extrinsic parameter between IMU and Camera.
+# 0: fixed (accurate extrinsics)
+# 1: approximate (refine around initial guess)
+# 2: initialize online from motion (use when camera-IMU rotation is unknown)
+estimate_extrinsic: 2
+
+# Neutral initial guess (identity). With estimate_extrinsic: 2, parameters.h:125-128
+# initializes RIC=Identity, TIC=Zero and calibrates rotation online from motion.
+body_T_cam0: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [1.0, 0.0, 0.0, 0.0,
+          0.0, 1.0, 0.0, 0.0,
+          0.0, 0.0, 1.0, 0.0,
+          0.0, 0.0, 0.0, 1.0]
+
+#Multiple thread support
+multiple_thread: 1
+
+#feature traker paprameters
+max_cnt: 150            # max feature number in feature tracking
+min_dist: 30            # min distance between two features
+freq: 10                # frequence (Hz) of publish tracking result. At least 10Hz for good estimation. If set 0, the frequence will be same as raw image
+F_threshold: 1.0        # ransac threshold (pixel)
+show_track: 1           # publish tracking image as topic
+flow_back: 1            # perform forward and backward optical flow to improve feature tracking accuracy
+
+#optimization parameters
+max_solver_time: 0.04   # max solver itration time (ms), to guarantee real time
+max_num_iterations: 8   # max solver itrations, to guarantee real time
+keyframe_parallax: 10.0 # keyframe selection threshold (pixel)
+
+#imu parameters
+# TODO: Adjust for your phone's MEMS IMU (from Allan variance or datasheet) if available.
+# Starting values below are copied from vins_fusion_ros2/config/realsense_d435i/realsense_stereo_imu_config.yaml,
+# mynteye_mono_imu_config.yaml, A3_ptgrey_mono_imu_config.yaml, and euroc_mono_imu_config.yaml
+# (all use acc_n=0.1, gyr_n=0.01, acc_w=0.001, gyr_w=0.0001; those files also comment higher-noise
+# MEMS alternatives acc_n=0.2, gyr_n=0.05, acc_w=0.002/0.02 if your phone IMU is noisy).
+acc_n: 0.1          # accelerometer measurement noise standard deviation (m/s^2 / sqrt(Hz))
+gyr_n: 0.01         # gyroscope measurement noise standard deviation (rad/s / sqrt(Hz))
+acc_w: 0.001        # accelerometer bias random walk noise standard deviation
+gyr_w: 0.0001       # gyroscope bias random walk noise standard deviation
+g_norm: 9.81        # standard gravity magnitude (m/s^2); TODO: optionally set local g
+
+#unsynchronization parameters
+estimate_td: 1      # 1: online estimate camera-IMU time offset (recommended for phone recordings)
+td: 0.0             # initial value of time offset (s); readed image clock + td = real image clock (IMU clock)
+
+#loop closure parameters
+load_previous_pose_graph: 0        # load and reuse previous pose graph; load from 'pose_graph_save_path'
+pose_graph_save_path: "/home/zbook/odometry_project/results/own/pose_graph/" # TODO: set to your pose graph path
+save_image: 1                   # save image in pose graph for visualization prupose; you can close this function by setting 0

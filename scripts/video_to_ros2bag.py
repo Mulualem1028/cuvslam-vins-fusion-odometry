@@ -2,6 +2,15 @@
 """Convert a phone or webcam video file into a ROS 2 Humble sqlite3 bag with
 /cam0/image_raw (sensor_msgs/msg/Image, encoding=mono8, timestamps from FPS).
 Optionally accept an IMU CSV (timestamp, gx, gy, gz, ax, ay, az) and write /imu0.
+
+Timestamp alignment (e.g., sharp tap on the phone at recording start):
+  1. Find the tap time in the video (first blurred/bump frame): t_tap_video (s)
+  2. Find the matching spike in the IMU gyro CSV:                 t_tap_imu   (s)
+  3. Compute offset = t_tap_video - t_tap_imu and pass:
+       --imu-offset <offset>
+     which sets: t_imu_aligned = t_imu + imu_offset.
+  Alternatively, pass --start-time <seconds> to shift video frame 0 instead.
+  (VINS-Fusion also refines small residual offsets online when estimate_td: 1.)
 """
 import argparse
 import csv
@@ -37,7 +46,7 @@ def to_ns(value_str, unit):
     return int(round(v * 1e9))
 
 
-def load_imu_csv(csv_path, time_unit):
+def load_imu_csv(csv_path, time_unit, imu_offset_ns=0):
     rows = []
     with open(csv_path, "r", encoding="utf-8") as f:
         reader = csv.reader(f)
@@ -49,7 +58,7 @@ def load_imu_csv(csv_path, time_unit):
                 continue
             # Skip non-numeric header row if present
             try:
-                t_ns = to_ns(first, time_unit)
+                t_ns = to_ns(first, time_unit) + imu_offset_ns
                 vals = [float(x.strip()) for x in row[1:7]]
             except ValueError:
                 continue
@@ -76,6 +85,12 @@ def main():
         choices=("auto", "s", "ms", "us", "ns"),
         default="auto",
         help="Timestamp unit in IMU CSV (default: auto)",
+    )
+    ap.add_argument(
+        "--imu-offset",
+        type=float,
+        default=0.0,
+        help="Seconds added to every IMU timestamp for alignment: t_imu_aligned = t_imu + imu_offset (e.g. t_tap_video - t_tap_imu)",
     )
     ap.add_argument("--fps", type=float, default=None, help="Override video FPS metadata")
     ap.add_argument(
@@ -115,17 +130,26 @@ def main():
         raise ValueError(f"Invalid video FPS ({fps}). Pass --fps explicitly.")
 
     start_ns = int(round(args.start_time * 1e9))
+    imu_offset_ns = int(round(args.imu_offset * 1e9))
     imu_rows = []
     if args.imu_csv:
-        imu_rows = load_imu_csv(args.imu_csv, args.imu_time_unit)
+        imu_rows = load_imu_csv(args.imu_csv, args.imu_time_unit, imu_offset_ns=imu_offset_ns)
         if not imu_rows:
             print("WARNING: --imu-csv contained no valid IMU rows.", file=sys.stderr)
-        elif abs(imu_rows[0][0] - start_ns) > 10_000_000_000:
-            print(
-                f"WARNING: IMU starts at t={imu_rows[0][0] / 1e9:.6f}s while video starts at "
-                f"--start-time={args.start_time:.6f}s (>10s apart). Align timestamps if needed.",
-                file=sys.stderr,
-            )
+        else:
+            if imu_rows[0][0] < 0:
+                print(
+                    f"WARNING: Negative aligned IMU timestamp ({imu_rows[0][0] / 1e9:.6f}s) detected; "
+                    "ROS 2 builtin_interfaces/Time requires non-negative timestamps. Skipping negative rows "
+                    "is not automatic — shift --start-time or --imu-offset so both streams are >= 0.",
+                    file=sys.stderr,
+                )
+            elif abs(imu_rows[0][0] - start_ns) > 10_000_000_000:
+                print(
+                    f"WARNING: Aligned IMU starts at t={imu_rows[0][0] / 1e9:.6f}s while video starts at "
+                    f"--start-time={args.start_time:.6f}s (>10s apart). Adjust --imu-offset or --start-time.",
+                    file=sys.stderr,
+                )
 
     ts = get_typestore(Stores.ROS2_HUMBLE)
     Time = ts.types["builtin_interfaces/msg/Time"]
@@ -148,6 +172,7 @@ def main():
     imu_count = 0
     imu_idx = 0
     out_size = None
+    last_cam_ns = start_ns
 
     with Writer(args.dst, version=8, storage_plugin=StoragePlugin.SQLITE3) as writer:
         cam_conn = writer.add_connection("/cam0/image_raw", "sensor_msgs/msg/Image", typestore=ts)
@@ -177,6 +202,7 @@ def main():
             if not ok:
                 break
             t_ns = start_ns + int(round(cam_count * 1_000_000_000.0 / fps))
+            last_cam_ns = t_ns
             if imu_conn is not None:
                 flush_imu_up_to(t_ns)
 
@@ -213,9 +239,21 @@ def main():
 
     dur_s = (cam_count - 1) / fps if cam_count > 1 else 0.0
     print(f"Done in {time.time() - t0:.2f}s. Output: {args.dst}")
-    print(f"Video FPS: {fps:.6f}, frames (/cam0/image_raw): {cam_count}, size: {out_size[0]}x{out_size[1]}, span: {dur_s:.3f}s")
+    print(
+        f"Video FPS: {fps:.6f}, frames (/cam0/image_raw): {cam_count}, size: {out_size[0]}x{out_size[1]}, "
+        f"t=[{start_ns / 1e9:.3f}, {last_cam_ns / 1e9:.3f}]s (span {dur_s:.3f}s)"
+    )
     if imu_rows:
-        print(f"IMU messages (/imu0): {imu_count}")
+        t_i0, t_i1 = imu_rows[0][0] / 1e9, imu_rows[-1][0] / 1e9
+        ov0 = max(start_ns / 1e9, t_i0)
+        ov1 = min(last_cam_ns / 1e9, t_i1)
+        overlap = max(0.0, ov1 - ov0)
+        print(
+            f"IMU messages (/imu0): {imu_count}, offset={args.imu_offset:+.6f}s, "
+            f"t=[{t_i0:.3f}, {t_i1:.3f}]s, video-IMU overlap={overlap:.3f}s"
+        )
+        if overlap <= 0.0:
+            print("WARNING: Video and IMU timestamps do NOT overlap!", file=sys.stderr)
 
 
 if __name__ == "__main__":
