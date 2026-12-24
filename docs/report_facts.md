@@ -1,6 +1,6 @@
 # Report Facts — VINS-Fusion on EuRoC `MH_01_easy`
 
-Facts copied from `SETUP.md`, `LOG.md`, `scripts/`, `config/`, and `results/`. No interpretation, no paper comparison, no report prose.
+Facts copied from `SETUP.md`, `LOG.md`, `scripts/`, `config/`, and `results/` (snapshot as of Step 7, prior to Part 5 tools and 2 `LOG.md` entries added in Steps 8–9). No interpretation, no paper comparison, no report prose.
 
 ## 1. Hardware and Software
 

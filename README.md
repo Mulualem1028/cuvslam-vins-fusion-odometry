@@ -58,7 +58,7 @@ Engineering workspace for replicating **VINS-Fusion** (Paper 9) in ROS 2 Humble 
    rviz2
    ```
 
-> **Current status:** Steps 1–9 complete (`ros-humble-desktop`, `ros-dev-tools`, `evo` with pinned `numpy==1.24.4`, `vins_fusion_ros2` build, EuRoC `MH_01_easy` bag, headless runs at rates `1.0` and `0.5`, `evo` evaluation, RViz2 script, `docs/report_facts.md`, and Part 5 monocular+IMU pipeline tested on synthetic data).
+> **Current status:** Steps 1–10 complete (`ros-humble-desktop`, `ros-dev-tools`, `evo` with pinned `numpy==1.24.4`, `vins_fusion_ros2` build, EuRoC `MH_01_easy` bag, headless runs at rates `1.0` and `0.5`, `evo` evaluation, RViz2 script, `docs/report_facts.md`, Part 5 monocular+IMU pipeline tested on synthetic data, and Step 10 verification audit).
 
 ## Reproduction — Step 2 (Source Code & EuRoC `MH_01_easy` Data)
 
@@ -80,7 +80,7 @@ Both `ws/src/vins_fusion_ros2/` and `data/` are gitignored and must be fetched l
    ```bash
    python3 ~/odometry_project/scripts/download_euroc_mh01.py
    ```
-4. Convert `MH_01_easy.zip` to a ROS 2 Humble sqlite3 bag (requires `numpy`, `Pillow`, and `rosbags`, installed via `evo` in Step 1):
+4. Convert `MH_01_easy.zip` to a ROS 2 Humble sqlite3 bag (requires `numpy`, `Pillow`, and `rosbags`, installed via `evo` in Step 1; add `--overwrite` if regenerating):
    ```bash
    python3 ~/odometry_project/scripts/euroc_zip_to_ros2bag.py \
      --src ~/odometry_project/data/euroc_mh01/MH_01_easy.zip \
@@ -112,7 +112,7 @@ Unchanged baseline EuRoC config and calibration files (`euroc_stereo_imu_config.
 sed -i "s|/home/zbook|$HOME|g" ~/odometry_project/config/euroc_stereo_imu_config_mh01.yaml
 ```
 
-Then run (scripts source ROS 2 Humble and the workspace overlay internally):
+Then run (scripts source ROS 2 Humble and the workspace overlay internally, and overwrite existing outputs in `<out_dir>`):
 
 ```bash
 # Playback rate 1.0 (baseline real-time check; CPU-bound, skips frames)
@@ -128,6 +128,8 @@ Note: `vins_fusion_ros2` leaves `vio.csv` empty (0 bytes inside `output_path` fr
 
 ```bash
 ~/odometry_project/scripts/eval_mh01.sh
+# Or for a clone at another location:
+#   PROJ_DIR=/path/to/clone /path/to/clone/scripts/eval_mh01.sh
 ```
 
 This converts `data/euroc_mh01/mav0/state_groundtruth_estimate0/data.csv` to `results/gt_mh01_tum.txt`, checks timestamp overlap (`results/timestamp_overlap.txt`, `results/traj_info.txt`), evaluates both `rate05` (main) and `rate10` (comparison) with SE(3) Umeyama alignment (`-a`, no scale correction), `--t_max_diff 0.01`, and `--delta 1 --delta_unit m --all_pairs` for RPE, saves text outputs (`ape_mh01_*.txt`, `rpe_trans_mh01_*.txt`, `rpe_rot_mh01_*.txt`) and `.zip` archives (gitignored) in `results/`, and saves 28 PNG plots in `results/plots/` using `MPLBACKEND=Agg` and a temporary `sitecustomize.py` shim for the Ubuntu 22.04 dual-matplotlib `mpl_toolkits` collision.
@@ -171,6 +173,7 @@ Prepared and verified on synthetic data only (no real handheld recording yet). S
      /path/to/imu_clean.csv \
      ~/odometry_project/config/own_cam0_pinhole.yaml \
      --imu-offset <t_tap_video_minus_t_tap_imu>
+   # Outputs go to ~/odometry_project/results/own/ (override with --out, --rate, --rviz)
    ```
 4. **Standalone tools** (also called by `run_own.sh`):
    - `scripts/video_to_ros2bag.py --video ... --imu-csv ... --imu-offset ... --dst ...`
