@@ -304,3 +304,19 @@ Script: `scripts/eval_mh01.sh` (runs with `MPLBACKEND=Agg` and temporary `sitecu
   - `rate05` (MAIN): `3,153 / 3,173` (`7` before GT, `13` after GT); path length `78.128880 m` full (`77.747 m` matched); `3,079` RPE pairs.
   - `rate10` (comparison): `2,077 / 2,095` (`4` before GT, `14` after GT); path length `77.902126 m` full (`77.519 m` matched); `2,024` RPE pairs.
 - Note: `.zip` result archives are generated locally under `results/` by `scripts/eval_mh01.sh` and gitignored by `*.zip`.
+
+## Step 6 — RViz2 Visualization Setup (2026-12-24)
+
+- Script: `scripts/run_mh01_rviz.sh [rate] [log_dir] [config]` (default `rate=0.5`, `log_dir=/tmp/mh01_rviz`, `config=config/euroc_stereo_imu_config_mh01.yaml` — same estimator config as Step 4; does NOT record trajectories or overwrite Step 4 results).
+- RViz config: `config/mh01.rviz` (derived from `ws/src/vins_fusion_ros2/config/vins_rviz_config.rviz`; Fixed Frame `world`, `Frame Rate: 15`, window `1600x900`).
+- Live `ros2 topic list -t` verified during WSLg smoke test:
+  - Estimator-published topics: `/path` (`nav_msgs/msg/Path`), `/odometry` (`nav_msgs/msg/Odometry`), `/imu_propagate` (`nav_msgs/msg/Odometry`), `/keyframe_pose` (`nav_msgs/msg/Odometry`), `/image_track` (`sensor_msgs/msg/Image`), `/point_cloud` (`sensor_msgs/msg/PointCloud`), `/margin_cloud` (`sensor_msgs/msg/PointCloud`), `/keyframe_point` (`sensor_msgs/msg/PointCloud`), `/tf` (`tf2_msgs/msg/TFMessage`: `world -> body -> camera`).
+  - Bag/other topics: `/cam0/image_raw`, `/cam1/image_raw`, `/imu0`, `/leica/position`, `/clock`, `/feature_tracker/feature`.
+- Displays in `config/mh01.rviz`:
+  - Enabled: `Grid`, `TF` (`world`, `body`, `camera`), `Path` (`/path`), `Odometry` (`/odometry`, `Keep: 1` arrow), `PointCloud (current)` (`/point_cloud`), `PointCloud (margin)` (`/margin_cloud`), `PointCloud (keyframe)` (`/keyframe_point`), `Image (track)` (`/image_track`).
+  - Disabled by default: `Image (cam0 raw)` (`/cam0/image_raw`).
+  - Removed vs upstream: `/camera_pose_visual` (not published by `vins_fusion_ros2_node`).
+- WSLg verification (`DISPLAY=:0`, `WAYLAND_DISPLAY=wayland-0`, OpenGL `4.1 (GLSL 4.1)` on `1920x1080`):
+  - `rate=0.5` (default, `~6m 16s` bag playback): `vins_fusion_ros2_node` `283%–292%` CPU, `rviz2` `46.8%–48.7%` CPU, `/path` grew (`32 -> 136`, `13.96 Hz` sim early; `1070 -> 1134`, `12.87 Hz` sim active flight).
+  - `rate=0.3` (optional lower-CPU, `~10m 26s` bag playback): `vins_fusion_ros2_node` `156%–195%` CPU, `rviz2` `40.7%–42.1%` CPU, `/path` `63 -> 141` (`18.80 Hz` sim).
+  - Clean shutdown verified (`SIGTERM` leaves zero orphan `vins_fusion_ros2_node`, `rviz2`, or `ros2 bag play` processes).

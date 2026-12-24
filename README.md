@@ -120,3 +120,15 @@ Note: `vins_fusion_ros2` leaves `vio.csv` empty, so `run_mh01.sh` launches `scri
 ```
 
 This converts `data/euroc_mh01/mav0/state_groundtruth_estimate0/data.csv` to `results/gt_mh01_tum.txt`, checks timestamp overlap, evaluates both `rate05` (main) and `rate10` (comparison) with SE(3) Umeyama alignment (`-a`, no scale correction) and `delta = 1 m --all_pairs` for RPE, saves text outputs and `.zip` archives (gitignored) in `results/`, and saves PNG plots in `results/plots/` using `MPLBACKEND=Agg`.
+
+## Reproduction — Step 6 (RViz2 Visualization under WSLg)
+
+```bash
+# Default rate 0.5 (~6 min 20 s bag playback; matches Step 4 config)
+~/odometry_project/scripts/run_mh01_rviz.sh
+
+# Optional lower rate 0.3 (~10 min 30 s; lower CPU while screen-recording)
+~/odometry_project/scripts/run_mh01_rviz.sh 0.3
+```
+
+Starts `vins_fusion_ros2_node`, `rviz2` with `config/mh01.rviz` (showing `/path`, `/odometry`, `TF`, `/point_cloud`, `/margin_cloud`, `/keyframe_point`, and `/image_track`), and `ros2 bag play --clock`. Logs go to `/tmp/mh01_rviz` and no trajectories are recorded or overwritten. Close RViz2 or press `Ctrl+C` in the terminal to stop all processes cleanly.

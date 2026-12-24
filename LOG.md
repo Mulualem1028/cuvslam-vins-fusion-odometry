@@ -140,3 +140,25 @@ Append-only log. Never delete entries. Every failure records the exact command, 
 - **Symptom:** `quaternions: invalid (must be unit quaternions)` (all other checks `SE(3) conform`, `array shapes`, `nr. of stamps`, `timestamps` passed).
 - **Diagnosis:** Measuring all `36,382` poses in `results/gt_mh01_tum.txt` (converted from `data/euroc_mh01/mav0/state_groundtruth_estimate0/data.csv`) gave quaternion norm range `[0.999999222, 1.000067541]`, `max_abs_err = 6.754e-05` (worst at row `2849`, `t=1403636595.083556`, `norm=1.000067541`).
 - **Fix / Verification:** Verified that normalizing GT quaternions into a temporary file produces identical results to all 6 printed decimals on `rate05` (`ATE rmse 0.248062`, `mean 0.236381`, `max 0.383460`; `RPE angle_deg rmse 1.241007`, `mean 0.656403`, `max 7.520685`). Kept the unmodified `evo_traj euroc --save_as_tum` output in `results/gt_mh01_tum.txt`.
+
+## 2026-12-24 — `run_mh01_rviz.sh` left orphan `vins_fusion_ros2_node` on shutdown
+
+- **Command:** Initial live smoke test of `scripts/run_mh01_rviz.sh 0.5 /tmp/mh01_rviz_test`
+- **Symptom:** After `cleanup()` terminated `rviz2` and `ros2 bag play`, `vins_fusion_ros2_node` (PID `17585`, `293%` CPU) remained running.
+- **Diagnosis:** Launching via `ros2 run vins_fusion_ros2 vins_fusion_ros2_node` spawns the C++ binary as a child process of the Python `ros2 run` wrapper; signaling `$VINS_PID` killed only the wrapper, leaving the child running.
+- **Fix:** Updated `scripts/run_mh01_rviz.sh` to invoke the installed binary directly (`$HOME/odometry_project/ws/install/vins_fusion_ros2/lib/vins_fusion_ros2/vins_fusion_ros2_node --ros-args ...`) and added a `STOPPING` flag in `cleanup()`. Verified with `SIGTERM` on live runs at both `0.5` and `0.3`: `vins_fusion_ros2_node`, `rviz2`, and `ros2 bag play` all exited cleanly with `NONE` left over.
+
+## 2026-12-24 — Upstream `vins_rviz_config.rviz` references unpublished `/camera_pose_visual`
+
+- **Command / Check:** `ros2 topic list -t` while `vins_fusion_ros2_node` and `ros2 bag play` were running.
+- **Symptom:** Upstream `ws/src/vins_fusion_ros2/config/vins_rviz_config.rviz` enables a `MarkerArray` display on `/camera_pose_visual`, which is not published by `vins_fusion_ros2_node`, and omits an `Odometry` display for `/odometry`.
+- **Diagnosis:** Confirmed in both `src/vins_estimator.cpp` and live `ros2 topic list -t` output that the node publishes `/odometry`, `/path`, `/imu_propagate`, `/keyframe_pose`, `/image_track`, `/point_cloud`, `/margin_cloud`, `/keyframe_point`, and `/tf` (`world -> body -> camera`), not `/camera_pose_visual`.
+- **Fix:** Built `config/mh01.rviz` starting from the upstream config: removed `/camera_pose_visual`, added `TF` (`world`, `body`, `camera`), `Odometry` (`/odometry`, arrow, `Keep: 1`), and `PointCloud` (`/point_cloud`), kept `Path` (`/path`), `Image` (`/image_track`), `PointCloud` (`/margin_cloud`, `/keyframe_point`), and disabled `Image` (`/cam0/image_raw`) by default. Lowered RViz `Frame Rate` from `30` to `15` and sized window to `1600x900` (fits `1920x1080` WSLg display).
+
+## 2026-12-24 — Harmless RViz startup warnings & CPU/rate check with RViz2 under WSLg
+
+- **Observation 1 (logs):** `rviz2.log` reported standard `Stereo is NOT SUPPORTED`, `OpenGl version: 4.1 (GLSL 4.1)`, and one startup warning when the bag's first `/clock` arrived: `Detected jump back in time. Resetting RViz.` / `Clearing TF buffer.`. No crash, no black window, no Qt/WSLg errors; `xwininfo` confirmed window `1600x900` opened cleanly.
+- **Observation 2 (rate `0.5` vs `0.3` with RViz2):**
+  - At `rate=0.5` (`~6m 16s` bag playback): `vins_fusion_ros2_node` `283%–292%` CPU (`167–192 MiB` RSS), `rviz2` `46.8%–48.7%` CPU (`230–234 MiB` RSS), RAM used `657–744 MiB` (`~6.9 GiB` available); `/path` effective sim rate `13.96 Hz` (early steady) and `12.87 Hz` (active flight ~2 min in) vs `20.0 Hz` max (`~6.4–7.0` updates/s wall-clock).
+  - At `rate=0.3` (`~10m 26s` bag playback): `vins_fusion_ros2_node` `156%–195%` CPU (`137–156 MiB` RSS), `rviz2` `40.7%–42.1%` CPU (`223 MiB` RSS), RAM used `667–688 MiB` (`~7.0 GiB` available); `/path` effective sim rate `18.80 Hz` (nearly full `20.0 Hz`).
+  - Kept default rate `0.5` in `scripts/run_mh01_rviz.sh` (matches Step 4's main run) and documented `0.3` as an optional lower-CPU command argument when also running screen recording software on Windows.
