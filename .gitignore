@@ -1,10 +1,19 @@
 # Large datasets and ROS 2 bags
 data/
 *.bag
-*.zip
 *.db3
+*.db3-wal
+*.db3-shm
 *.mcap
+*.zip
 *.part
+
+# Videos
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
 
 # Cloned external workspace repos and colcon artifacts
 ws/src/vins_fusion_ros2/
