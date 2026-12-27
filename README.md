@@ -106,6 +106,7 @@ sed -i "s|/home/zbook|$HOME|g" ~/odometry_project/config/euroc_stereo_imu_config
 | Run at half speed | `scripts/run_mh01.sh 0.5 ~/odometry_project/results/mh01_stereo_imu_rate05` | Trajectory and logs |
 | Run at full speed | `scripts/run_mh01.sh 1.0 ~/odometry_project/results/mh01_stereo_imu` | Trajectory and logs |
 | Evaluate both runs | `scripts/eval_mh01.sh` | ATE, RPE and plots in `results/` |
+| Make report Figures 3 and 4 | `python3 scripts/make_report_figures.py` | Trajectory/error and ATE-over-time plots in `results/plots/` |
 | Show in RViz | `scripts/run_mh01_rviz.sh` | RViz with the path, point clouds and tracked features |
 
 Run the commands from `~/odometry_project`. The run scripts source ROS 2 themselves and replace the
