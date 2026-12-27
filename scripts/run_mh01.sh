@@ -5,6 +5,7 @@ RATE="${1:-1.0}"
 OUT_DIR="${2:-$HOME/odometry_project/results/mh01_stereo_imu}"
 CONFIG="${3:-$HOME/odometry_project/config/euroc_stereo_imu_config_mh01.yaml}"
 BAG_DIR="$HOME/odometry_project/data/euroc_mh01/MH_01_easy_ros2"
+VINS_BIN="$HOME/odometry_project/ws/install/vins_fusion_ros2/lib/vins_fusion_ros2/vins_fusion_ros2_node"
 TOPIC="/odometry"
 
 mkdir -p "$OUT_DIR"
@@ -30,8 +31,8 @@ python3 "$HOME/odometry_project/scripts/record_odom.py" \
   > "$OUT_DIR/recorder.log" 2>&1 &
 REC_PID=$!
 
-# Start VINS-Fusion node
-ros2 run vins_fusion_ros2 vins_fusion_ros2_node \
+# Start VINS-Fusion node directly (no ros2 run wrapper) so cleanup leaves no orphan process
+"$VINS_BIN" \
   --ros-args -p use_sim_time:=true -p config_file:="$CONFIG" \
   > "$OUT_DIR/vins_node.log" 2>&1 &
 VINS_PID=$!
@@ -48,6 +49,7 @@ cleanup() {
       kill -TERM "$p" 2>/dev/null || true
     fi
   done
+  wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 

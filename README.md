@@ -52,7 +52,7 @@ Set up the ROS 2 apt repository first, following the
 sudo apt update
 sudo apt install -y ros-humble-desktop ros-dev-tools python3-pip libgoogle-glog-dev libceres-dev \
   ros-humble-cv-bridge ros-humble-image-transport ros-humble-message-filters
-pip install evo
+pip install evo==1.38.0
 pip install "numpy>=1.23,<1.25"
 ```
 
