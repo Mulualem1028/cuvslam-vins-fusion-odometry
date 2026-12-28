@@ -158,8 +158,7 @@ More problems and their diagnoses are in [LOG.md](LOG.md).
 ## Handheld camera experiment
 
 Scripts for a phone camera and IMU are included (see [docs/part5_howto.md](docs/part5_howto.md)).
-They have been tried on synthetic data only, which produced no poses. No real recording has been
-evaluated.
+A real handheld recording was evaluated with a partner; setup and results are in Appendix A of the report.
 
 ## References
 
